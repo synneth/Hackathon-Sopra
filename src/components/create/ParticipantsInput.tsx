@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { Input } from '../ui/Input';
-import { hasAnyRanking, orderByRanking, parseRanking, rankingKey } from './seeding';
+import { getRankedNames, parseRanking, rankingKey } from './seeding';
 import type { RankingTexts } from './seeding';
 
 type ParticipantsInputProps = {
@@ -44,7 +44,8 @@ export function ParticipantsInput({
   }
 
   const enough = participants.length >= minParticipants;
-  const seedOrder = hasAnyRanking(participants, rankings) ? orderByRanking(participants, rankings) : null;
+  const rankedNames = getRankedNames(participants, rankings);
+  const unrankedCount = participants.length - rankedNames.length;
 
   return (
     <div className="flex flex-col gap-3">
@@ -85,14 +86,14 @@ export function ParticipantsInput({
           {participants.map((name, index) => (
             <li
               key={name}
-              className="flex items-center justify-between gap-3 rounded-lg border border-slate-800 bg-slate-950 px-3 py-2"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-800 bg-slate-950 px-3 py-2"
             >
               <span className="min-w-0 truncate text-slate-100">
                 <span className="mr-2 text-slate-400">{index + 1}.</span>
                 {name}
               </span>
               <div className="flex items-center gap-2">
-                <div className="w-28">
+                <div className="w-40">
                   <Input
                     type="number"
                     inputMode="numeric"
@@ -121,17 +122,23 @@ export function ParticipantsInput({
           ))}
         </ol>
       ) : (
-        <p className="text-sm text-slate-400">Ingen deltakere ennå. Rekkefølgen bestemmer seedingen.</p>
+        <p className="text-sm text-slate-400">Ingen deltakere ennå.</p>
       )}
 
       <p className="text-sm text-slate-400">
-        Rangering er valgfritt. Lavere tall er bedre (1 = best). Rangerte deltakere seedes først, og resten kommer
-        i den rekkefølgen de ble lagt til.
+        Rangering er valgfritt. Lavere tall er bedre (1 = best). Rangerte deltakere seedes først, og deltakere uten
+        rangering trekkes tilfeldig når turneringen opprettes.
       </p>
-      {seedOrder ? (
+      {participants.length > 0 ? (
         <p className="text-sm text-slate-100">
           <span className="text-slate-400">Seeding: </span>
-          {seedOrder.map((name, index) => `${index + 1}. ${name}`).join(', ')}
+          {rankedNames.map((name, index) => `${index + 1}. ${name}`).join(', ')}
+          {rankedNames.length > 0 && unrankedCount > 0 ? ', ' : ''}
+          {unrankedCount > 0
+            ? rankedNames.length === 0
+              ? 'tilfeldig rekkefølge'
+              : `deretter ${unrankedCount} tilfeldig`
+            : ''}
         </p>
       ) : null}
     </div>
