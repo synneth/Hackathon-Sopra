@@ -11,7 +11,8 @@ import { EmptyState } from '../../components/ui/EmptyState';
 import { getEngine } from '../../formats';
 import { useTournament } from '../../hooks/useTournament';
 import { getParticipantName } from '../../lib/tournament';
-import type { FormatEngine, Tournament, TournamentStatus } from '../../types';
+import type { FormatEngine, Standing, Tournament, TournamentStatus } from '../../types';
+import { ExportImageButton } from './ExportImageButton';
 
 const statusLabel: Record<TournamentStatus, string> = {
   draft: 'Utkast',
@@ -25,11 +26,13 @@ const statusTone: Record<TournamentStatus, 'neutral' | 'success' | 'warning'> = 
   finished: 'success',
 };
 
-function TableView({ tournament, engine }: { tournament: Tournament; engine: FormatEngine }) {
+function getStandings(tournament: Tournament, engine: FormatEngine): Standing[] {
   const engineStandings = engine.getStandings(tournament);
-  // TODO(mock): fallback until B implements getStandings.
-  const standings = engineStandings.length > 0 ? engineStandings : fallbackStandings(tournament);
+  // TODO(mock): fallback in case a format's getStandings returns [].
+  return engineStandings.length > 0 ? engineStandings : fallbackStandings(tournament);
+}
 
+function TableView({ tournament, standings }: { tournament: Tournament; standings: Standing[] }) {
   return (
     <div className="flex flex-col gap-8">
       <section className="flex flex-col gap-3">
@@ -67,6 +70,7 @@ export function TournamentPage() {
   }
 
   const engine = getEngine(tournament.format);
+  const standings = getStandings(tournament, engine);
   const winnerName = tournament.status === 'finished' && tournament.winnerId !== null
     ? getParticipantName(tournament, tournament.winnerId)
     : null;
@@ -85,11 +89,14 @@ export function TournamentPage() {
           {engine.label} · {tournament.participants.length} deltakere
         </p>
         {tournament.description ? <p className="text-slate-300">{tournament.description}</p> : null}
+        {tournament.matches.length > 0 ? (
+          <ExportImageButton tournament={tournament} engine={engine} standings={standings} />
+        ) : null}
       </div>
 
       {winnerName ? <WinnerBanner name={winnerName} /> : null}
 
-      {engine.view === 'bracket' ? <Bracket tournament={tournament} /> : <TableView tournament={tournament} engine={engine} />}
+      {engine.view === 'bracket' ? <Bracket tournament={tournament} /> : <TableView tournament={tournament} standings={standings} />}
     </section>
   );
 }
