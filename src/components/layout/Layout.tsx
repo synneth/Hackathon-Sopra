@@ -1,39 +1,46 @@
-import { Link, Outlet } from 'react-router';
+import { Link, NavLink, Outlet } from 'react-router';
 import { useDramaticMode } from '../../hooks/useDramaticMode';
 import { Button } from '../ui/Button';
 
-const linkClass =
-  'rounded-md text-slate-100 hover:text-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900';
+const focusRing =
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900';
+
+function navClass({ isActive }: { isActive: boolean }): string {
+  return `rounded-full px-4 py-1.5 font-semibold uppercase tracking-wide transition ${focusRing} ${
+    isActive ? 'bg-amber-400 text-slate-900' : 'text-slate-100 hover:text-amber-400'
+  }`;
+}
 
 export function Layout() {
   const { dramatic, toggle } = useDramaticMode();
 
   return (
     <div className={`min-h-screen bg-slate-950 text-slate-100 ${dramatic ? 'uppercase [&_button]:uppercase [&_input]:uppercase [&_textarea]:uppercase [&_select]:uppercase' : ''}`}>
-      <header className="border-b border-slate-800 bg-slate-900">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-4">
+      <header className="bg-slate-900">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-5">
           <Link
             to="/"
-            className="rounded-md text-xl font-black tracking-wide text-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900"
+            className={`rounded-md text-2xl font-black tracking-[0.15em] text-amber-400 sm:text-3xl ${focusRing}`}
           >
             NOME GAMES
           </Link>
-          <div className="flex flex-wrap items-center gap-4">
-            <nav className="flex gap-4 text-sm font-medium">
-              <Link to="/" className={linkClass}>
+          <div className="flex flex-wrap items-center gap-3">
+            <nav className="flex gap-1 text-sm">
+              <NavLink to="/" end className={navClass}>
                 Turneringer
-              </Link>
-              <Link to="/new" className={linkClass}>
+              </NavLink>
+              <NavLink to="/new" className={navClass}>
                 Ny turnering
-              </Link>
+              </NavLink>
             </nav>
             <Button variant={dramatic ? 'primary' : 'secondary'} size="sm" aria-pressed={dramatic} onClick={toggle}>
               Dramatic mode: {dramatic ? 'på' : 'av'}
             </Button>
           </div>
         </div>
+        <div className="h-1 bg-amber-400" />
       </header>
-      <main className="mx-auto w-full max-w-6xl px-4 py-8">
+      <main className="mx-auto w-full max-w-6xl px-4 py-10">
         <Outlet />
       </main>
     </div>

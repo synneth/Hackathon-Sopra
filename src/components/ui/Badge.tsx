@@ -6,15 +6,15 @@ type BadgeProps = HTMLAttributes<HTMLSpanElement> & {
 
 const tones: Record<NonNullable<BadgeProps['tone']>, string> = {
   neutral: 'bg-slate-800 text-slate-300',
-  success: 'bg-emerald-950 text-emerald-300',
-  warning: 'bg-amber-400/15 text-amber-400',
-  danger: 'bg-rose-950 text-rose-300',
+  success: 'bg-emerald-400 text-slate-900',
+  warning: 'bg-amber-400 text-slate-900',
+  danger: 'bg-rose-500 text-white',
 };
 
 export function Badge({ tone = 'neutral', className = '', ...props }: BadgeProps) {
   return (
     <span
-      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${tones[tone]} ${className}`}
+      className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wide ${tones[tone]} ${className}`}
       {...props}
     />
   );

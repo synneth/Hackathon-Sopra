@@ -1,9 +1,56 @@
 @import "tailwindcss";
 
-body {
-  margin: 0;
-  min-height: 100vh;
-  background-color: #020617;
-  color: #f1f5f9;
-  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+/*
+  Theme inspired by padelyard.dk: forest green surfaces and a lime accent.
+  The class names stay `slate-*` and `amber-*` so every page re-skins without edits:
+  slate = green-tinted neutrals, amber = lime accent. See AGENTS.md section 7.
+*/
+@theme {
+  --font-sans: "Montserrat", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --color-slate-50: #fafcf6;
+  --color-slate-100: #f3f7ec;
+  --color-slate-200: #dfe7d8;
+  --color-slate-300: #c6d3be;
+  --color-slate-400: #a1b39a;
+  --color-slate-500: #6e8669;
+  --color-slate-600: #4f6b4c;
+  --color-slate-700: #3a5539;
+  --color-slate-800: #2b3f2c;
+  --color-slate-900: #1f2d21;
+  --color-slate-950: #17221a;
+
+  --color-amber-50: #fbfeeb;
+  --color-amber-100: #f5fcd3;
+  --color-amber-200: #eefab5;
+  --color-amber-300: #e9f9a3;
+  --color-amber-400: #e2f78b;
+  --color-amber-500: #cfe86a;
+  --color-amber-600: #abc44a;
+  --color-amber-700: #829636;
+  --color-amber-800: #5d6b28;
+  --color-amber-900: #3e481c;
+  --color-amber-950: #242a10;
+}
+
+@layer base {
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: var(--color-slate-950);
+    color: var(--color-slate-100);
+    font-family: var(--font-sans);
+  }
+
+  h1 {
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.01em;
+    line-height: 1.1;
+  }
+
+  h2,
+  h3 {
+    font-weight: 700;
+  }
 }
