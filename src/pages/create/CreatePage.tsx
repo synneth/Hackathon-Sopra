@@ -3,7 +3,10 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { FormatSettings } from '../../components/create/FormatSettings';
+import { NameSuggestions } from '../../components/create/NameSuggestions';
 import { ParticipantsInput } from '../../components/create/ParticipantsInput';
+import { SPORTS } from '../../components/create/suggestNames';
+import type { SportId } from '../../components/create/suggestNames';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { Input } from '../../components/ui/Input';
@@ -16,6 +19,7 @@ export function CreatePage() {
   const navigate = useNavigate();
   const [name, setName] = useState('');
   const [nameTouched, setNameTouched] = useState(false);
+  const [sport, setSport] = useState<SportId>('other');
   const [formatId, setFormatId] = useState<FormatId>(formatList[0].id);
   const [participants, setParticipants] = useState<string[]>([]);
   // Settings are kept as text so the user can clear a number field while typing
@@ -73,6 +77,28 @@ export function CreatePage() {
             }}
             error={nameError}
             maxLength={80}
+          />
+          <Select
+            label="Sport (valgfritt, gir bedre navneforslag)"
+            value={sport}
+            onChange={(e) => {
+              const next = SPORTS.find((item) => item.id === e.target.value);
+              if (next) {
+                setSport(next.id);
+              }
+            }}
+            options={SPORTS.map((item) => ({ value: item.id, label: item.label }))}
+          />
+          <NameSuggestions
+            sport={sport}
+            participantCount={participants.length}
+            view={engine.view}
+            participantNames={participants}
+            description={description}
+            onPick={(picked) => {
+              setName(picked);
+              setNameTouched(true);
+            }}
           />
           <Input
             label="Beskrivelse (valgfritt)"
