@@ -14,7 +14,7 @@ Kravene står i `SPEC.md`. Ved konflikt gjelder `SPEC.md` for **hva** som skal b
 
 ### MVP (bygges først, i denne rekkefølgen)
 1. Opprette turnering: navn, format, deltakere.
-2. Formater: utslagsturnering (`single-elimination`), serie / alle mot alle (`round-robin`) og sveitsisk (`swiss`, bestilt av kunden underveis). Prioritet står i `SPEC.md`.
+2. Formater: cup / utslagsturnering (`single-elimination`), serie / alle mot alle (`round-robin`), liga / alle mot alle to ganger, hjemme og borte (`league`, gjenbruker serie-logikken) og sveitsisk (`swiss`, bestilt av kunden underveis). Prioritet står i `SPEC.md`.
 3. Vise turneringen: bracket for utslag, kampliste + tabell for serie.
 4. Registrere resultat for en kamp. Turneringen oppdateres automatisk (vinner går videre / tabellen oppdateres).
 5. Vise vinner når turneringen er ferdig.
@@ -72,8 +72,8 @@ Regler:
 
 | Rolle | Navn | Eier |
 |---|---|---|
-| **A – Arkitekt / integrator** | ______ | `package.json`, `package-lock.json`, alle config-filer (`vite.config.ts`, `tsconfig*.json`, `index.html`), `AGENTS.md`, `CLAUDE.md`, `.cursor/`, `README.md`, `src/main.tsx`, `src/App.tsx`, `src/index.css`, `src/types.ts`, `src/formats/index.ts`, `src/formats/swiss.ts`, `src/formats/swiss.test.ts`, `src/store/**`, `src/hooks/**`, `src/lib/**`, `src/mocks/**`, `src/components/ui/**`, `src/components/layout/**`, `src/pages/NotFoundPage.tsx` |
-| **B – Turneringslogikk** | ______ | `src/formats/**` **unntatt** `index.ts` og `swiss*.ts` (f.eks. `singleElimination.ts`, `roundRobin.ts`, `shared.ts`, `*.test.ts`) |
+| **A – Arkitekt / integrator** | ______ | `package.json`, `package-lock.json`, alle config-filer (`vite.config.ts`, `tsconfig*.json`, `index.html`), `AGENTS.md`, `CLAUDE.md`, `.cursor/`, `README.md`, `src/main.tsx`, `src/App.tsx`, `src/index.css`, `src/types.ts`, `src/formats/index.ts`, `src/formats/swiss.ts`, `src/formats/swiss.test.ts`, `src/formats/league.ts`, `src/formats/league.test.ts`, `src/store/**`, `src/hooks/**`, `src/lib/**`, `src/mocks/**`, `src/components/ui/**`, `src/components/layout/**`, `src/pages/NotFoundPage.tsx` |
+| **B – Turneringslogikk** | ______ | `src/formats/**` **unntatt** `index.ts`, `swiss*.ts` og `league*.ts` (f.eks. `singleElimination.ts`, `roundRobin.ts`, `shared.ts`, `*.test.ts`) |
 | **C – UI: opprett turnering** | ______ | `src/pages/create/**`, `src/components/create/**` |
 | **D – UI: turneringsvisning** | ______ | `src/pages/tournament/**`, `src/components/bracket/**`, `src/components/table/**`, `src/components/match/**` |
 | **E – PO / kunde** | ______ | `SPEC.md`, `src/pages/home/**`, `src/components/home/**`, presentasjonen |
@@ -98,6 +98,7 @@ src/
     singleElimination.ts          # (B)
     roundRobin.ts                 # (B)
     swiss.ts                      # (A) sveitsisk
+    league.ts                     # (A) liga: serie to ganger, bruker roundRobin
     *.test.ts                     # (B)
   store/
     repository.ts                 # interface TournamentRepository

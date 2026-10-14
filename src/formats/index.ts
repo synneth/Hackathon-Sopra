@@ -1,4 +1,5 @@
 import type { FormatEngine, FormatId } from '../types';
+import { league } from './league';
 import { roundRobin } from './roundRobin';
 import { singleElimination } from './singleElimination';
 import { swiss } from './swiss';
@@ -6,6 +7,7 @@ import { swiss } from './swiss';
 const registry: Record<FormatId, FormatEngine> = {
   'single-elimination': singleElimination,
   'round-robin': roundRobin,
+  league,
   swiss,
 };
 

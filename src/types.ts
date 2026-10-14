@@ -1,6 +1,6 @@
 // KONTRAKT – kun rolle A (Arkitekt) endrer denne filen. Se AGENTS.md seksjon 5.
 
-export type FormatId = 'single-elimination' | 'round-robin' | 'swiss';
+export type FormatId = 'single-elimination' | 'round-robin' | 'league' | 'swiss';
 
 export type ViewType = 'bracket' | 'table';
 
