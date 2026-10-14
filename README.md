@@ -1,2 +1,10 @@
-# Hackathon-Sopra
-Repo til løsning av Sopra case
+# Nome Games – Turneringer
+
+Webapp for å opprette turneringer og følge dem frem til en vinner er kåret. Støtter utslag, serie og sveitsisk format. Data lagres lokalt i nettleseren.
+
+```bash
+npm install
+npm run dev
+```
+
+Alle regler for mennesker og AI-agenter står i `AGENTS.md`.
