@@ -8,6 +8,7 @@ import type { Translations } from '../../lib/i18n';
 import { getParticipantName } from '../../lib/tournament';
 import { tournamentService } from '../../store/tournamentService';
 import type { Match, Tournament } from '../../types';
+import { announceResult } from './mascotEvents';
 
 type ResultFormProps = {
   tournament: Tournament;
@@ -71,6 +72,7 @@ export function ResultForm({ tournament, match, onDone }: ResultFormProps) {
       setError(res.error);
       return;
     }
+    announceResult({ tournament, match, scoreA: a, scoreB: b, finished: res.value.status === 'finished' });
     onDone();
   }
 

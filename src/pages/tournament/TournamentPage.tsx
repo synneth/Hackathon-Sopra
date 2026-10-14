@@ -3,6 +3,7 @@
 import { Link, useParams } from 'react-router';
 import { Bracket } from '../../components/bracket/Bracket';
 import { Confetti } from '../../components/match/Confetti';
+import { Mascot } from '../../components/match/Mascot';
 import { useWinnerCelebration } from '../../components/match/useWinnerCelebration';
 import { WinnerBanner } from '../../components/match/WinnerBanner';
 import { fallbackStandings } from '../../components/table/fallbackStandings';
@@ -130,6 +131,7 @@ export function TournamentPage() {
 
       {winnerName ? <WinnerBanner name={winnerName} /> : null}
       {celebrate && winnerName ? <Confetti onDone={stop} /> : null}
+      <Mascot />
 
       {engine.view === 'bracket' ? <Bracket tournament={tournament} /> : <TableView tournament={tournament} standings={standings} />}
     </section>
