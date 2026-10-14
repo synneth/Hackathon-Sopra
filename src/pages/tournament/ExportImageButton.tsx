@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Button } from '../../components/ui/Button';
 import type { FormatEngine, Standing, Tournament } from '../../types';
-import { downloadBlob, imageFileName, svgToPngBlob, tournamentToSvg } from './exportImage';
+import { downloadBlob, imageFileName, loadEmbeddedFont, resolvePalette, svgToPngBlob, tournamentToSvg } from './exportImage';
 
 type ExportImageButtonProps = {
   tournament: Tournament;
@@ -32,7 +32,8 @@ export function ExportImageButton({ tournament, engine, standings }: ExportImage
     setBusy(true);
     setError(null);
     try {
-      const blob = await svgToPngBlob(tournamentToSvg(tournament, engine, standings));
+      const fontCss = await loadEmbeddedFont();
+      const blob = await svgToPngBlob(tournamentToSvg(tournament, engine, standings, resolvePalette(), fontCss));
       const fileName = imageFileName(tournament.name);
       const shared = await tryShare(new File([blob], fileName, { type: 'image/png' }), tournament.name);
       if (shared === 'unsupported') downloadBlob(blob, fileName);
