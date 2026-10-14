@@ -1,11 +1,17 @@
 // Eies av rolle D. Se AGENTS.md.
 
-import { useParams } from 'react-router';
+import { Link, useParams } from 'react-router';
+import { Bracket } from '../../components/bracket/Bracket';
+import { WinnerBanner } from '../../components/match/WinnerBanner';
+import { fallbackStandings } from '../../components/table/fallbackStandings';
+import { MatchList } from '../../components/table/MatchList';
+import { StandingsTable } from '../../components/table/StandingsTable';
 import { Badge } from '../../components/ui/Badge';
+import { EmptyState } from '../../components/ui/EmptyState';
 import { getEngine } from '../../formats';
 import { useTournament } from '../../hooks/useTournament';
-import { getMatchesByRound, getParticipantName } from '../../lib/tournament';
-import type { Match, Tournament, TournamentStatus } from '../../types';
+import { getParticipantName } from '../../lib/tournament';
+import type { FormatEngine, Tournament, TournamentStatus } from '../../types';
 
 const statusLabel: Record<TournamentStatus, string> = {
   draft: 'Utkast',
@@ -19,15 +25,23 @@ const statusTone: Record<TournamentStatus, 'neutral' | 'success' | 'warning'> = 
   finished: 'success',
 };
 
-function matchSummary(tournament: Tournament, match: Match): string {
-  const nameA = getParticipantName(tournament, match.participantAId);
-  const nameB = getParticipantName(tournament, match.participantBId);
-  if (match.isBye) return `${nameA} (walkover)`;
-  if (match.status === 'completed') {
-    const score = match.isDraw ? `${match.scoreA}–${match.scoreB}, uavgjort` : `${match.scoreA}–${match.scoreB}`;
-    return `${nameA} – ${nameB}: ${score}`;
-  }
-  return `${nameA} – ${nameB} (ikke spilt)`;
+function TableView({ tournament, engine }: { tournament: Tournament; engine: FormatEngine }) {
+  const engineStandings = engine.getStandings(tournament);
+  // TODO(mock): fallback until B implements getStandings.
+  const standings = engineStandings.length > 0 ? engineStandings : fallbackStandings(tournament);
+
+  return (
+    <div className="flex flex-col gap-8">
+      <section className="flex flex-col gap-3">
+        <h2 className="text-xl font-semibold text-slate-100">Tabell</h2>
+        <StandingsTable tournament={tournament} standings={standings} />
+      </section>
+      <section className="flex flex-col gap-3">
+        <h2 className="text-xl font-semibold text-slate-100">Kamper</h2>
+        <MatchList tournament={tournament} />
+      </section>
+    </div>
+  );
 }
 
 export function TournamentPage() {
@@ -39,33 +53,43 @@ export function TournamentPage() {
   }
 
   if (!tournament) {
-    return <p className="text-slate-100">Fant ikke turneringen.</p>;
+    return (
+      <EmptyState
+        title="Fant ikke turneringen"
+        description="Den kan ha blitt slettet, eller lenken er feil."
+        action={
+          <Link to="/" className="rounded-md font-medium text-amber-400 hover:text-amber-300">
+            Tilbake til turneringer
+          </Link>
+        }
+      />
+    );
   }
 
   const engine = getEngine(tournament.format);
-  const rounds = getMatchesByRound(tournament);
+  const winnerName = tournament.status === 'finished' && tournament.winnerId !== null
+    ? getParticipantName(tournament, tournament.winnerId)
+    : null;
 
   return (
     <section className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-3xl font-bold text-amber-400">{tournament.name}</h1>
-        <Badge tone={statusTone[tournament.status]}>{statusLabel[tournament.status]}</Badge>
+      <div className="flex flex-col gap-2">
+        <Link to="/" className="w-fit rounded-md text-sm text-slate-400 hover:text-amber-400">
+          ← Alle turneringer
+        </Link>
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className="text-3xl font-bold text-amber-400">{tournament.name}</h1>
+          <Badge tone={statusTone[tournament.status]}>{statusLabel[tournament.status]}</Badge>
+        </div>
+        <p className="text-slate-400">
+          {engine.label} · {tournament.participants.length} deltakere
+        </p>
+        {tournament.description ? <p className="text-slate-300">{tournament.description}</p> : null}
       </div>
-      <p className="text-slate-400">{engine.label}</p>
 
-      {/* TODO(D): erstatt debug-listen med bracket eller tabell ut fra engine.view */}
-      <div className="flex flex-col gap-4">
-        {rounds.map((matches, index) => (
-          <section key={tournament.id + index} className="rounded-xl border border-slate-800 bg-slate-900 p-4">
-            <h2 className="mb-2 font-semibold text-slate-100">Runde {index + 1}</h2>
-            <ul className="flex flex-col gap-1 text-sm text-slate-300">
-              {matches.map((match) => (
-                <li key={match.id}>{matchSummary(tournament, match)}</li>
-              ))}
-            </ul>
-          </section>
-        ))}
-      </div>
+      {winnerName ? <WinnerBanner name={winnerName} /> : null}
+
+      {engine.view === 'bracket' ? <Bracket tournament={tournament} /> : <TableView tournament={tournament} engine={engine} />}
     </section>
   );
 }
