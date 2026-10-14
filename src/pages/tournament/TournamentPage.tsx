@@ -2,6 +2,8 @@
 
 import { Link, useParams } from 'react-router';
 import { Bracket } from '../../components/bracket/Bracket';
+import { Confetti } from '../../components/match/Confetti';
+import { useWinnerCelebration } from '../../components/match/useWinnerCelebration';
 import { WinnerBanner } from '../../components/match/WinnerBanner';
 import { fallbackStandings } from '../../components/table/fallbackStandings';
 import { MatchList } from '../../components/table/MatchList';
@@ -50,6 +52,7 @@ function TableView({ tournament, standings }: { tournament: Tournament; standing
 export function TournamentPage() {
   const { id } = useParams();
   const { tournament, loading } = useTournament(id);
+  const { celebrate, stop } = useWinnerCelebration(id, tournament?.status);
 
   if (loading) {
     return <p className="text-slate-400">Laster turnering…</p>;
@@ -95,6 +98,7 @@ export function TournamentPage() {
       </div>
 
       {winnerName ? <WinnerBanner name={winnerName} /> : null}
+      {celebrate && winnerName ? <Confetti onDone={stop} /> : null}
 
       {engine.view === 'bracket' ? <Bracket tournament={tournament} /> : <TableView tournament={tournament} standings={standings} />}
     </section>
