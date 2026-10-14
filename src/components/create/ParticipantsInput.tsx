@@ -2,14 +2,24 @@ import { useState } from 'react';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { Input } from '../ui/Input';
+import { hasAnyRanking, orderByRanking, parseRanking, rankingKey } from './seeding';
+import type { RankingTexts } from './seeding';
 
 type ParticipantsInputProps = {
   participants: string[];
   minParticipants: number;
+  rankings: RankingTexts;
   onChange: (participants: string[]) => void;
+  onRankingChange: (name: string, text: string) => void;
 };
 
-export function ParticipantsInput({ participants, minParticipants, onChange }: ParticipantsInputProps) {
+export function ParticipantsInput({
+  participants,
+  minParticipants,
+  rankings,
+  onChange,
+  onRankingChange,
+}: ParticipantsInputProps) {
   const [draft, setDraft] = useState('');
   const [error, setError] = useState<string | undefined>(undefined);
 
@@ -29,10 +39,12 @@ export function ParticipantsInput({ participants, minParticipants, onChange }: P
   }
 
   function removeParticipant(index: number) {
+    onRankingChange(participants[index], '');
     onChange(participants.filter((_, i) => i !== index));
   }
 
   const enough = participants.length >= minParticipants;
+  const seedOrder = hasAnyRanking(participants, rankings) ? orderByRanking(participants, rankings) : null;
 
   return (
     <div className="flex flex-col gap-3">
@@ -79,20 +91,49 @@ export function ParticipantsInput({ participants, minParticipants, onChange }: P
                 <span className="mr-2 text-slate-400">{index + 1}.</span>
                 {name}
               </span>
-              <Button
-                variant="ghost"
-                size="sm"
-                aria-label={`Fjern ${name}`}
-                onClick={() => removeParticipant(index)}
-              >
-                Fjern
-              </Button>
+              <div className="flex items-center gap-2">
+                <div className="w-28">
+                  <Input
+                    type="number"
+                    inputMode="numeric"
+                    min={1}
+                    placeholder="Rangering"
+                    aria-label={`Rangering for ${name}`}
+                    value={rankings[rankingKey(name)] ?? ''}
+                    onChange={(e) => onRankingChange(name, e.target.value)}
+                    error={
+                      (rankings[rankingKey(name)] ?? '') !== '' && parseRanking(rankings[rankingKey(name)]) === null
+                        ? 'Bruk et helt tall fra 1.'
+                        : undefined
+                    }
+                  />
+                </div>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  aria-label={`Fjern ${name}`}
+                  onClick={() => removeParticipant(index)}
+                >
+                  Fjern
+                </Button>
+              </div>
             </li>
           ))}
         </ol>
       ) : (
         <p className="text-sm text-slate-400">Ingen deltakere ennå. Rekkefølgen bestemmer seedingen.</p>
       )}
+
+      <p className="text-sm text-slate-400">
+        Rangering er valgfritt. Lavere tall er bedre (1 = best). Rangerte deltakere seedes først, og resten kommer
+        i den rekkefølgen de ble lagt til.
+      </p>
+      {seedOrder ? (
+        <p className="text-sm text-slate-100">
+          <span className="text-slate-400">Seeding: </span>
+          {seedOrder.map((name, index) => `${index + 1}. ${name}`).join(', ')}
+        </p>
+      ) : null}
     </div>
   );
 }

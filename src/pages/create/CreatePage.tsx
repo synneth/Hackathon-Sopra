@@ -14,6 +14,8 @@ import { Select } from '../../components/ui/Select';
 import { formatList } from '../../formats';
 import { tournamentService } from '../../store/tournamentService';
 import type { FormatId, TournamentSettings } from '../../types';
+import { orderByRanking, rankingKey } from '../../components/create/seeding';
+import type { RankingTexts } from '../../components/create/seeding';
 
 export function CreatePage() {
   const navigate = useNavigate();
@@ -22,6 +24,7 @@ export function CreatePage() {
   const [sport, setSport] = useState<SportId>('other');
   const [formatId, setFormatId] = useState<FormatId>(formatList[0].id);
   const [participants, setParticipants] = useState<string[]>([]);
+  const [rankings, setRankings] = useState<RankingTexts>({});
   // Settings are kept as text so the user can clear a number field while typing
   const [settingsText, setSettingsText] = useState<Partial<Record<keyof TournamentSettings, string>>>({});
   const [description, setDescription] = useState('');
@@ -48,7 +51,8 @@ export function CreatePage() {
     const res = await tournamentService.createTournament({
       name,
       format: engine.id,
-      participantNames: participants,
+      // TODO(mock): ranking is not in the contract yet, so it only decides the seed order
+      participantNames: orderByRanking(participants, rankings),
       settings,
       ...(description.trim() !== '' ? { description: description.trim() } : {}),
     });
@@ -134,7 +138,9 @@ export function CreatePage() {
           <ParticipantsInput
             participants={participants}
             minParticipants={engine.minParticipants}
+            rankings={rankings}
             onChange={setParticipants}
+            onRankingChange={(name, text) => setRankings((prev) => ({ ...prev, [rankingKey(name)]: text }))}
           />
         </Card>
 
