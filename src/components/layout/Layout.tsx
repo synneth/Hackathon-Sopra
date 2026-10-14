@@ -1,4 +1,5 @@
-import { Link, NavLink, Outlet } from 'react-router';
+import { Link, NavLink, Outlet, useNavigate } from 'react-router';
+import { useAdmin } from '../../hooks/useAdmin';
 import { useColorScheme } from '../../hooks/useColorScheme';
 import { useDramaticMode } from '../../hooks/useDramaticMode';
 import { Button } from '../ui/Button';
@@ -16,6 +17,13 @@ function navClass({ isActive }: { isActive: boolean }): string {
 export function Layout() {
   const { dramatic, toggle } = useDramaticMode();
   const { scheme, toggle: toggleScheme } = useColorScheme();
+  const { logout } = useAdmin();
+  const navigate = useNavigate();
+
+  function handleLogout() {
+    logout();
+    navigate('/login', { replace: true });
+  }
 
   return (
     <div className={`min-h-screen bg-slate-950 text-slate-100 ${dramatic ? 'uppercase [&_button]:uppercase [&_input]:uppercase [&_textarea]:uppercase [&_select]:uppercase' : ''}`}>
@@ -41,6 +49,9 @@ export function Layout() {
             </Button>
             <Button variant={dramatic ? 'primary' : 'secondary'} size="sm" aria-pressed={dramatic} onClick={toggle}>
               Dramatic mode: {dramatic ? 'på' : 'av'}
+            </Button>
+            <Button variant="ghost" size="sm" onClick={handleLogout}>
+              Logg ut
             </Button>
           </div>
         </div>
