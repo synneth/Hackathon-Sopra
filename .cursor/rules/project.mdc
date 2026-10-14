@@ -198,7 +198,26 @@ if (!res.ok) { setError(res.error); return; }   // feilmelding er på norsk
 - TypeScript `strict`. **Ingen `any`. Ingen `@ts-ignore`.** Bruk `import type` for typer.
 - Funksjonelle komponenter, **named exports** (`export function Bracket() {}`), én komponent per fil, filnavn = komponentnavn i PascalCase.
 - Immutabel oppdatering: aldri muter `Tournament` eller `Match`, lag nye objekter.
-- Kode, variabelnavn og kommentarer på **engelsk**. All tekst brukeren ser på **norsk (bokmål)**.
+- Kode, variabelnavn og kommentarer på **engelsk**. All tekst brukeren ser finnes på **norsk (bokmål)** og **engelsk**. Se «Språk» under.
+
+### Språk (norsk / engelsk)
+Brukeren bytter språk i headeren. Ingen hardkodet brukertekst i JSX: legg tekstene i et `strings`-objekt i samme fil (eller en `strings.ts` i din egen mappe) og hent dem med `useStrings`.
+```ts
+import { useLanguage, useStrings } from '../../hooks/useLanguage';
+import { engineLabel, engineDescription, settingFieldLabel, statusLabel, type Translations } from '../../lib/i18n';
+
+const strings: Translations<{ title: string; count: (n: number) => string }> = {
+  no: { title: 'Ny turnering', count: (n) => `${n} deltakere` },
+  en: { title: 'New tournament', count: (n) => `${n} participants` },
+};
+const t = useStrings(strings);           // t.title, t.count(4)
+const { language } = useLanguage();      // til hjelperne under
+engineLabel(engine, language);           // ikke engine.label direkte
+statusLabel(tournament.status, language);
+```
+- Feilmeldinger fra `tournamentService` kommer allerede på valgt språk. Vis `res.error` som før.
+- Formater (B): legg til `labelEn` / `descriptionEn` på engine og `labelEn` på `settingsFields`. Nye feilmeldinger som kastes: be A legge dem inn i `translateEngineError` i `src/lib/i18n.ts`.
+- Deltakernavn og turneringsnavn oversettes ikke.
 - Styling **kun med Tailwind-klasser**. Ingen nye CSS-filer. Bruk komponentene i `src/components/ui/` for knapper, felt, kort og merkelapper, slik at appen ser enhetlig ut.
 - Tema (inspirert av padelyard.dk): skoggrønn bakgrunn (`slate-950` / `slate-900`), lys tekst (`slate-100` / `slate-400`), aksent **`amber-400`** for handlinger og overskrifter, **`emerald`** for vinner/ferdig, **`rose`** for feil/slett. Ingen andre aksentfarger.
   - **NB:** I `src/index.css` er `slate-*` omdefinert til grønntonede nyanser og `amber-*` til lime (`amber-400` = `#E2F78B`). Bruk fortsatt klassenavnene `slate-*` og `amber-*`. Ikke bruk `green-*`, `lime-*` eller hex-farger direkte.

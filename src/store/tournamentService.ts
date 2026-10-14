@@ -1,5 +1,7 @@
 import { getEngine } from '../formats';
+import { settingFieldLabel, translateEngineError } from '../lib/i18n';
 import { createId } from '../lib/id';
+import { getLanguage } from '../lib/language';
 import { now } from '../lib/tournament';
 import type { CreateTournamentInput, Result, Tournament, TournamentSettings } from '../types';
 import { DEFAULT_SETTINGS } from '../types';
@@ -7,7 +9,11 @@ import { sampleTournaments } from '../mocks/sampleTournaments';
 import { repository } from './index';
 
 function errorMessage(err: unknown): string {
-  return err instanceof Error ? err.message : String(err);
+  return translateEngineError(err instanceof Error ? err.message : String(err), getLanguage());
+}
+
+function fail<T>(no: string, en: string): Result<T> {
+  return { ok: false, error: getLanguage() === 'en' ? en : no };
 }
 
 function isWholeNumber(value: number): boolean {
@@ -17,7 +23,7 @@ function isWholeNumber(value: number): boolean {
 export async function createTournament(input: CreateTournamentInput): Promise<Result<Tournament>> {
   const name = input.name.trim();
   if (name.length === 0) {
-    return { ok: false, error: 'Turneringen må ha et navn.' };
+    return fail('Turneringen må ha et navn.', 'The tournament needs a name.');
   }
 
   const participantNames = input.participantNames.map((participantName) => participantName.trim()).filter((participantName) => participantName.length > 0);
@@ -25,14 +31,17 @@ export async function createTournament(input: CreateTournamentInput): Promise<Re
   for (const participantName of participantNames) {
     const key = participantName.toLocaleLowerCase('nb');
     if (seen.has(key)) {
-      return { ok: false, error: `Deltakernavn må være unike: ${participantName}.` };
+      return fail(`Deltakernavn må være unike: ${participantName}.`, `Participant names must be unique: ${participantName}.`);
     }
     seen.add(key);
   }
 
   const engine = getEngine(input.format);
   if (participantNames.length < engine.minParticipants) {
-    return { ok: false, error: `Formatet krever minst ${engine.minParticipants} deltakere.` };
+    return fail(
+      `Formatet krever minst ${engine.minParticipants} deltakere.`,
+      `This format needs at least ${engine.minParticipants} participants.`,
+    );
   }
 
   const fieldDefaults: Partial<TournamentSettings> = {};
@@ -48,7 +57,10 @@ export async function createTournament(input: CreateTournamentInput): Promise<Re
   for (const field of engine.settingsFields ?? []) {
     const value = settings[field.key];
     if (typeof value !== 'number' || !Number.isInteger(value) || value < field.min || value > field.max) {
-      return { ok: false, error: `${field.label} må være mellom ${field.min} og ${field.max}.` };
+      return fail(
+        `${settingFieldLabel(field, 'no')} må være mellom ${field.min} og ${field.max}.`,
+        `${settingFieldLabel(field, 'en')} must be between ${field.min} and ${field.max}.`,
+      );
     }
   }
 
@@ -92,26 +104,29 @@ export async function recordResult(
 ): Promise<Result<Tournament>> {
   const tournament = await repository.get(tournamentId);
   if (!tournament) {
-    return { ok: false, error: 'Fant ikke turneringen.' };
+    return fail('Fant ikke turneringen.', 'Tournament not found.');
   }
 
   const match = tournament.matches.find((item) => item.id === matchId);
   if (!match) {
-    return { ok: false, error: 'Fant ikke kampen.' };
+    return fail('Fant ikke kampen.', 'Match not found.');
   }
   if (match.isBye) {
-    return { ok: false, error: 'Kan ikke registrere resultat på en walkover.' };
+    return fail('Kan ikke registrere resultat på en walkover.', 'Cannot record a result for a walkover.');
   }
   if (match.participantAId === null || match.participantBId === null) {
-    return { ok: false, error: 'Begge deltakere må være klare før resultatet kan registreres.' };
+    return fail(
+      'Begge deltakere må være klare før resultatet kan registreres.',
+      'Both participants must be known before the result can be recorded.',
+    );
   }
   if (!isWholeNumber(scoreA) || !isWholeNumber(scoreB) || scoreA < 0 || scoreB < 0) {
-    return { ok: false, error: 'Resultatet må være hele tall, 0 eller høyere.' };
+    return fail('Resultatet må være hele tall, 0 eller høyere.', 'Scores must be whole numbers, 0 or higher.');
   }
 
   const engine = getEngine(tournament.format);
   if (scoreA === scoreB && !engine.allowsDraws) {
-    return { ok: false, error: 'Uavgjort er ikke tillatt i dette formatet.' };
+    return fail('Uavgjort er ikke tillatt i dette formatet.', 'Draws are not allowed in this format.');
   }
 
   let updated: Tournament;

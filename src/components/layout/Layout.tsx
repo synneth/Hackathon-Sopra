@@ -2,8 +2,39 @@ import { Link, NavLink, Outlet, useNavigate } from 'react-router';
 import { useAdmin } from '../../hooks/useAdmin';
 import { useColorScheme } from '../../hooks/useColorScheme';
 import { useDramaticMode } from '../../hooks/useDramaticMode';
+import { useLanguage, useStrings } from '../../hooks/useLanguage';
+import type { Translations } from '../../lib/i18n';
 import { Button } from '../ui/Button';
 import { Flames } from './Flames';
+
+const strings: Translations<{
+  tournaments: string;
+  newTournament: string;
+  lightMode: string;
+  darkMode: string;
+  dramatic: (on: boolean) => string;
+  logout: string;
+  switchLanguage: string;
+}> = {
+  no: {
+    tournaments: 'Turneringer',
+    newTournament: 'Ny turnering',
+    lightMode: '☀️ Lys modus',
+    darkMode: '🌙 Mørk modus',
+    dramatic: (on) => `Dramatic mode: ${on ? 'på' : 'av'}`,
+    logout: 'Logg ut',
+    switchLanguage: '🇬🇧 English',
+  },
+  en: {
+    tournaments: 'Tournaments',
+    newTournament: 'New tournament',
+    lightMode: '☀️ Light mode',
+    darkMode: '🌙 Dark mode',
+    dramatic: (on) => `Dramatic mode: ${on ? 'on' : 'off'}`,
+    logout: 'Log out',
+    switchLanguage: '🇳🇴 Norsk',
+  },
+};
 
 const focusRing =
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900';
@@ -17,6 +48,8 @@ function navClass({ isActive }: { isActive: boolean }): string {
 export function Layout() {
   const { dramatic, toggle } = useDramaticMode();
   const { scheme, toggle: toggleScheme } = useColorScheme();
+  const { toggle: toggleLanguage } = useLanguage();
+  const t = useStrings(strings);
   const { logout } = useAdmin();
   const navigate = useNavigate();
 
@@ -38,20 +71,23 @@ export function Layout() {
           <div className="flex flex-wrap items-center gap-3">
             <nav className="flex gap-1 text-sm">
               <NavLink to="/" end className={navClass}>
-                Turneringer
+                {t.tournaments}
               </NavLink>
               <NavLink to="/new" className={navClass}>
-                Ny turnering
+                {t.newTournament}
               </NavLink>
             </nav>
+            <Button variant="ghost" size="sm" onClick={toggleLanguage}>
+              {t.switchLanguage}
+            </Button>
             <Button variant="ghost" size="sm" aria-pressed={scheme === 'light'} onClick={toggleScheme}>
-              {scheme === 'light' ? '🌙 Mørk modus' : '☀️ Lys modus'}
+              {scheme === 'light' ? t.darkMode : t.lightMode}
             </Button>
             <Button variant={dramatic ? 'primary' : 'secondary'} size="sm" aria-pressed={dramatic} onClick={toggle}>
-              Dramatic mode: {dramatic ? 'på' : 'av'}
+              {t.dramatic(dramatic)}
             </Button>
             <Button variant="ghost" size="sm" onClick={handleLogout}>
-              Logg ut
+              {t.logout}
             </Button>
           </div>
         </div>

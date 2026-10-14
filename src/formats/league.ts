@@ -22,7 +22,9 @@ function secondLeg(firstLeg: Match[]): Match[] {
 export const league: FormatEngine = {
   id: 'league',
   label: 'Liga (hjemme og borte)',
+  labelEn: 'League (home and away)',
   description: 'Alle møter alle to ganger, én hjemme og én borte. Flest poeng vinner.',
+  descriptionEn: 'Everyone meets everyone twice, once at home and once away. Most points wins.',
   view: 'table',
   minParticipants: 2,
   allowsDraws: true,

@@ -11,8 +11,8 @@ import type {
 } from '../types';
 
 const settingsFields: FormatSettingField[] = [
-  { key: 'swissWinsToAdvance', label: 'Seire for å gå videre', min: 1, max: 5, defaultValue: 3 },
-  { key: 'swissLossesToEliminate', label: 'Tap før man er ute', min: 1, max: 5, defaultValue: 3 },
+  { key: 'swissWinsToAdvance', label: 'Seire for å gå videre', labelEn: 'Wins to advance', min: 1, max: 5, defaultValue: 3 },
+  { key: 'swissLossesToEliminate', label: 'Tap før man er ute', labelEn: 'Losses before elimination', min: 1, max: 5, defaultValue: 3 },
 ];
 
 type PlayerRecord = {
@@ -217,7 +217,9 @@ function standingsOf(tournament: Tournament): Standing[] {
 export const swiss: FormatEngine = {
   id: 'swiss',
   label: 'Sveitsisk (Swiss stage)',
+  labelEn: 'Swiss stage',
   description: 'Lag med lik rekord møtes hver runde. Nok seire = videre, nok tap = ute.',
+  descriptionEn: 'Teams with the same record meet each round. Enough wins and you advance, enough losses and you are out.',
   view: 'table',
   minParticipants: 4,
   allowsDraws: false,

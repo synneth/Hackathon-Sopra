@@ -4,6 +4,8 @@ export type FormatId = 'single-elimination' | 'round-robin' | 'league' | 'swiss'
 
 export type ViewType = 'bracket' | 'table';
 
+export type Language = 'no' | 'en';
+
 export type TournamentStatus = 'draft' | 'ongoing' | 'finished';
 
 export type MatchStatus = 'scheduled' | 'completed';
@@ -42,7 +44,9 @@ export interface TournamentSettings {
 export interface FormatSettingField {
   key: keyof TournamentSettings;
   label: string; // norsk
+  labelEn?: string; // engelsk, faller tilbake til label
   help?: string; // norsk hjelpetekst
+  helpEn?: string; // engelsk hjelpetekst
   min: number;
   max: number;
   defaultValue: number;
@@ -87,7 +91,9 @@ export interface Standing {
 export interface FormatEngine {
   id: FormatId;
   label: string; // norsk, vises i UI
+  labelEn?: string; // engelsk, faller tilbake til label
   description: string; // norsk, én setning
+  descriptionEn?: string; // engelsk, faller tilbake til description
   view: ViewType;
   minParticipants: number;
   allowsDraws: boolean;

@@ -13,6 +13,9 @@
         if (localStorage.getItem('nome-games:color-scheme') === 'light') {
           document.documentElement.classList.add('light');
         }
+        if (localStorage.getItem('nome-games:language') === 'en') {
+          document.documentElement.lang = 'en';
+        }
       } catch {}
     </script>
   </head>
