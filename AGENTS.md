@@ -14,7 +14,7 @@ Kravene står i `SPEC.md`. Ved konflikt gjelder `SPEC.md` for **hva** som skal b
 
 ### MVP (bygges først, i denne rekkefølgen)
 1. Opprette turnering: navn, format, deltakere.
-2. To formater: utslagsturnering (`single-elimination`) og serie / alle mot alle (`round-robin`).
+2. Formater: utslagsturnering (`single-elimination`), serie / alle mot alle (`round-robin`) og sveitsisk (`swiss`, bestilt av kunden underveis). Prioritet står i `SPEC.md`.
 3. Vise turneringen: bracket for utslag, kampliste + tabell for serie.
 4. Registrere resultat for en kamp. Turneringen oppdateres automatisk (vinner går videre / tabellen oppdateres).
 5. Vise vinner når turneringen er ferdig.
@@ -62,6 +62,7 @@ Regler:
 - UI bruker **aldri** `localStorage` direkte og importerer **aldri** fra `store/localStorageRepository.ts`. Lese = hooks. Skrive = `tournamentService`.
 - `formats/` importerer **aldri** React, hooks, store, components eller pages. Kun rene funksjoner: data inn, **nytt** objekt ut. Ingen mutasjon.
 - UI skal **aldri** sjekke `format === 'single-elimination'` for å bestemme hva som vises. Bruk `getEngine(t.format)` og les `engine.view`, `engine.allowsDraws`, `engine.label` osv. Da kan nye formater legges til uten UI-endringer.
+- UI skal **aldri** anta at alle runder finnes fra start, eller regne ut totalt antall runder fra kamplisten. Noen formater (sveitsisk) legger til nye runder etter hvert som resultater registreres. Vis rundene som finnes.
 
 ---
 
@@ -71,8 +72,8 @@ Regler:
 
 | Rolle | Navn | Eier |
 |---|---|---|
-| **A – Arkitekt / integrator** | ______ | `package.json`, `package-lock.json`, alle config-filer (`vite.config.ts`, `tsconfig*.json`, `index.html`), `AGENTS.md`, `CLAUDE.md`, `.cursor/`, `README.md`, `src/main.tsx`, `src/App.tsx`, `src/index.css`, `src/types.ts`, `src/formats/index.ts`, `src/store/**`, `src/hooks/**`, `src/lib/**`, `src/mocks/**`, `src/components/ui/**`, `src/components/layout/**`, `src/pages/NotFoundPage.tsx` |
-| **B – Turneringslogikk** | ______ | `src/formats/**` **unntatt** `index.ts` (f.eks. `singleElimination.ts`, `roundRobin.ts`, `shared.ts`, `*.test.ts`) |
+| **A – Arkitekt / integrator** | ______ | `package.json`, `package-lock.json`, alle config-filer (`vite.config.ts`, `tsconfig*.json`, `index.html`), `AGENTS.md`, `CLAUDE.md`, `.cursor/`, `README.md`, `src/main.tsx`, `src/App.tsx`, `src/index.css`, `src/types.ts`, `src/formats/index.ts`, `src/formats/swiss.ts`, `src/formats/swiss.test.ts`, `src/store/**`, `src/hooks/**`, `src/lib/**`, `src/mocks/**`, `src/components/ui/**`, `src/components/layout/**`, `src/pages/NotFoundPage.tsx` |
+| **B – Turneringslogikk** | ______ | `src/formats/**` **unntatt** `index.ts` og `swiss*.ts` (f.eks. `singleElimination.ts`, `roundRobin.ts`, `shared.ts`, `*.test.ts`) |
 | **C – UI: opprett turnering** | ______ | `src/pages/create/**`, `src/components/create/**` |
 | **D – UI: turneringsvisning** | ______ | `src/pages/tournament/**`, `src/components/bracket/**`, `src/components/table/**`, `src/components/match/**` |
 | **E – PO / kunde** | ______ | `SPEC.md`, `src/pages/home/**`, `src/components/home/**`, presentasjonen |
@@ -96,6 +97,7 @@ src/
     index.ts                      # register: getEngine(), formatList (A)
     singleElimination.ts          # (B)
     roundRobin.ts                 # (B)
+    swiss.ts                      # (A) sveitsisk
     *.test.ts                     # (B)
   store/
     repository.ts                 # interface TournamentRepository
@@ -136,11 +138,14 @@ Les selve filen. De viktigste typene er `Tournament`, `Participant`, `Match`, `S
 - Alle tidspunkter er ISO-strenger. Alle id-er lages med `createId()` fra `src/lib/id.ts`.
 
 ### Regler for `FormatEngine` (gjelder B)
-- `generateMatches` lager **alle** runder med en gang (utslag: senere runder med `null`-deltakere). Byes løses og vinnerne flyttes videre allerede her.
+- `generateMatches(participants, settings)` lager alle runder som kan bestemmes på forhånd (utslag: alle runder, senere runder med `null`-deltakere; serie: alle kamper). Byes løses og vinnerne flyttes videre allerede her.
+- Formater der neste runde avhenger av resultatene (sveitsisk) lager **kun runde 1** i `generateMatches`, og legger til neste runde i `recordResult` når alle kamper i gjeldende runde er ferdige.
+- Formatspesifikke innstillinger deklareres i `engine.settingsFields` og leses fra `tournament.settings`.
 - `recordResult` returnerer et **nytt** `Tournament`, muterer aldri input. Ved ulovlig handling: `throw new Error('<forklaring på norsk>')`. Meldingen vises direkte til brukeren.
 - Utslag: å endre et resultat er lov så lenge kampen vinneren gikk videre til ikke er spilt. Ellers: `throw new Error('Kan ikke endre resultatet fordi neste kamp allerede er spilt.')`
 - Serie: poeng beregnes fra `tournament.settings` (standard 3 / 1 / 0).
 - `getStandings` returnerer alle deltakere sortert etter `rank` (1 = best). Utslag: rangering etter hvor langt man kom.
+- `Standing.state` (`'active' | 'advanced' | 'eliminated'`) og `Standing.tiebreak` er valgfrie. Formater som bruker dem fyller dem ut; UI viser dem når de finnes.
 - `isComplete` / `getWinnerId` bestemmer når turneringen er ferdig og hvem som vant. Statusen settes av `tournamentService`, ikke av UI.
 
 ### Endringer i `types.ts`
@@ -168,6 +173,7 @@ tournamentService.seedDemoData(): Promise<void>
 import { getEngine, formatList } from '../../formats';
 getEngine(format: FormatId): FormatEngine
 formatList: FormatEngine[]               // til nedtrekksmeny i opprett-skjema
+engine.settingsFields?: FormatSettingField[]  // formatspesifikke felt i opprett-skjema: vis generisk, send som input.settings
 
 // HJELPERE
 import { getParticipantName, getMatchesByRound } from '../../lib/tournament';
@@ -217,6 +223,18 @@ if (!res.ok) { setError(res.error); return; }   // feilmelding er på norsk
 2. **B:** implementer `FormatEngine` i den nye filen, med tester.
 3. Kan formatet vises med en eksisterende `view` (`'bracket'` eller `'table'`)? Da trengs **ingen** UI-endring. Hvis ikke: A legger til ny `ViewType`, D lager visningen.
 
+### Format med dynamiske runder (sveitsisk o.l.)
+`generateMatches` lager runde 1, `recordResult` legger til neste runde når gjeldende runde er ferdig. UI trenger ingen endring så lenge regelen i seksjon 3 følges.
+
+### Formatspesifikke innstillinger (f.eks. «antall seire for å gå videre»)
+A legger feltet til som valgfritt i `TournamentSettings`. Formatet deklarerer det i `settingsFields` (label, min, max, standardverdi). C sitt skjema viser feltene generisk, så ingen UI-endring trengs.
+
+### Flere trinn (f.eks. Swiss stage → sluttspill)
+Ikke bygg et sammensatt format. A lager `tournamentService.createPlayoffFromTournament(id)`, som oppretter en ny utslagsturnering med deltakerne som har `state: 'advanced'`, seedet etter rangering.
+
+### Formater som krever ny datastruktur (f.eks. dobbel utslag)
+Krever nye valgfrie felt på `Match` (f.eks. `bracketSide`, `loserNextMatchId`, `loserNextSlot`) og en ny `ViewType` med egen visning. Dyrere enn de andre utvidelsene: vurder mot tiden som er igjen.
+
 ### Backend / deling mellom enheter
 1. **A:** lag `src/store/apiRepository.ts` som implementerer `TournamentRepository` mot et API, og bytt eksporten i `src/store/index.ts`. Server-kode i `server/` (eies av A).
 2. Ingen endringer i UI, hooks eller formats skal være nødvendig. Er det nødvendig, er arkitekturen brutt.
@@ -244,7 +262,28 @@ A legger til rute i `App.tsx` og en tom side. Eieren fyller den.
 
 ---
 
-## 11. Definition of done
+## 11. Endringer underveis
+
+Kunden kan endre eller legge til krav når som helst. Rutine:
+
+1. **Kun E tar imot krav fra kunden.** Får du en beskjed direkte: send den til E, ikke start å bygge. E logger i `SPEC.md` under Endringslogg (klokkeslett, hvem, hva).
+2. **E avklarer** med kunden: hva nøyaktig, hvorfor, hvem som bestemmer, og «hva skal ut hvis dette skal inn?».
+3. **E kjører konsekvensanalysen** (prompt 1 i `ENDRINGSPROMPTS.md`). Den endrer ingen filer, så den kan kjøres når som helst uten konfliktrisiko.
+4. **Teamet bestemmer:** nå / etter MVP / neste versjon. Etter feature freeze går alt til «neste versjon».
+5. **Kontraktsendringer gjøres kun av A** (prompt 2), pushes, og A sier «pull nå» høyt. Deretter tilpasser eierne sine filer (prompt 3).
+
+En AI-agent som får et nytt krav, skal **aldri** endre `types.ts` eller andre felles filer på eget initiativ. Den skal beskrive hvilken kontraktsendring som trengs, og stoppe.
+
+### Regler for kontraktsendringer (bakoverkompatibilitet)
+- Kun **legge til**. Aldri gi nytt navn til, fjerne eller endre typen på eksisterende felt eller metoder.
+- Nye felt er valgfrie (`?`). Kode som leser dem må tåle at de mangler: `match.venue ?? ''`.
+- Nye metoder på `FormatEngine` er valgfrie. Kode som bruker dem sjekker først om de finnes.
+- Nye verdier i en union (`FormatId`, `ViewType`, `StandingState` …): kode som velger visning ut fra dem må ha en **standard-gren** som viser noe fornuftig i stedet for å krasje.
+- Data lagret i `localStorage` før endringen må fortsatt fungere. Er en endring ikke bakoverkompatibel, bytter A lagringsnøkkelen til `...:v2` (gammel data ignoreres, demodata lastes på nytt).
+
+---
+
+## 12. Definition of done
 
 - [ ] `npm run build` passerer
 - [ ] `npm test` passerer (hvis `formats/` er endret)

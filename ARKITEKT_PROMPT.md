@@ -8,6 +8,10 @@
 
 Forventet tid: 10–20 minutter.
 
+> **Versjon 2 (09:35):** Denne versjonen inkluderer kontraktsendringene for sveitsisk format.
+> - Har arkitekten **ikke** kjørt noe ennå: kjør denne. Hopp over prompt 2 i `SWISS_TILLEGG.md`. Prompt 3 (sveitsisk-logikken) kjøres som før.
+> - Har arkitekten **allerede** kjørt versjon 1: ikke kjør denne. Kjør prompt 2 i `SWISS_TILLEGG.md` i stedet.
+
 ---
 
 ## Prompten (kopier alt i blokken)
@@ -20,7 +24,7 @@ Les først AGENTS.md i repo-roten. Den beskriver arkitekturen, mappestrukturen, 
 Ikke vent på godkjenning mellom stegene. Kjør gjennom alle stegene i rekkefølge. Stopp og spør kun hvis noe feiler som du ikke klarer å løse selv.
 
 === STEG 1: Prosjektoppsett ===
-- Repoet er allerede klonet, og du står i roten. Det kan finnes AGENTS.md, README.md og .git der. Ikke slett AGENTS.md eller .git.
+- Repoet er allerede klonet, og du står i roten. Det kan finnes AGENTS.md, SPEC.md, README.md, andre .md-filer og .git der. Ikke slett eller overskriv noen av dem (README.md kan oppdateres i steg 9).
 - Lag et Vite-prosjekt med malen react-ts DIREKTE i rotmappen (ikke i en undermappe). Hvis Vite nekter fordi mappen ikke er tom, lag det i en midlertidig mappe og flytt innholdet inn i roten.
 - Installer disse og INGEN andre pakker:
   - avhengigheter: react-router
@@ -39,7 +43,7 @@ Lag src/types.ts med NØYAKTIG dette innholdet. Du kan legge til korte JSDoc-kom
 
 // KONTRAKT – kun rolle A (Arkitekt) endrer denne filen. Se AGENTS.md seksjon 5.
 
-export type FormatId = 'single-elimination' | 'round-robin';
+export type FormatId = 'single-elimination' | 'round-robin' | 'swiss';
 
 export type ViewType = 'bracket' | 'table';
 
@@ -74,6 +78,17 @@ export interface TournamentSettings {
   pointsForWin: number;
   pointsForDraw: number;
   pointsForLoss: number;
+  swissWinsToAdvance?: number; // sveitsisk: antall seire for å gå videre
+  swissLossesToEliminate?: number; // sveitsisk: antall tap før man er ute
+}
+
+export interface FormatSettingField {
+  key: keyof TournamentSettings;
+  label: string; // norsk
+  help?: string; // norsk hjelpetekst
+  min: number;
+  max: number;
+  defaultValue: number;
 }
 
 export const DEFAULT_SETTINGS: TournamentSettings = {
@@ -96,6 +111,8 @@ export interface Tournament {
   description?: string; // reservert utvidelse
 }
 
+export type StandingState = 'active' | 'advanced' | 'eliminated';
+
 export interface Standing {
   participantId: string;
   rank: number; // 1 = best
@@ -106,6 +123,8 @@ export interface Standing {
   scoreFor: number;
   scoreAgainst: number;
   points: number;
+  tiebreak?: number; // f.eks. Buchholz
+  state?: StandingState;
 }
 
 export interface FormatEngine {
@@ -115,7 +134,8 @@ export interface FormatEngine {
   view: ViewType;
   minParticipants: number;
   allowsDraws: boolean;
-  generateMatches(participants: Participant[]): Match[];
+  settingsFields?: FormatSettingField[]; // vises generisk i opprett-skjemaet
+  generateMatches(participants: Participant[], settings: TournamentSettings): Match[];
   recordResult(tournament: Tournament, matchId: string, scoreA: number, scoreB: number): Tournament;
   getStandings(tournament: Tournament): Standing[];
   isComplete(tournament: Tournament): boolean;
@@ -144,11 +164,18 @@ export type Result<T> = { ok: true; value: T } | { ok: false; error: string };
   id 'single-elimination', label 'Utslagsturnering', description 'Taperen ryker ut. Vinneren går videre til neste runde.', view 'bracket', minParticipants 2, allowsDraws false.
 - src/formats/roundRobin.ts: export const roundRobin: FormatEngine med
   id 'round-robin', label 'Serie (alle mot alle)', description 'Alle møter alle én gang. Flest poeng vinner.', view 'table', minParticipants 2, allowsDraws true.
-- Metodene i begge skal være STUBS som kompilerer og ikke krasjer:
+- src/formats/swiss.ts: export const swiss: FormatEngine med
+  id 'swiss', label 'Sveitsisk (Swiss stage)', description 'Lag med lik rekord møtes hver runde. Nok seire = videre, nok tap = ute.', view 'table', minParticipants 4, allowsDraws false,
+  settingsFields: [
+    { key: 'swissWinsToAdvance', label: 'Seire for å gå videre', min: 1, max: 5, defaultValue: 3 },
+    { key: 'swissLossesToEliminate', label: 'Tap før man er ute', min: 1, max: 5, defaultValue: 3 },
+  ].
+- Metodene i alle tre skal være STUBS som kompilerer og ikke krasjer:
   generateMatches → [], recordResult → returnerer tournament uendret, getStandings → [], isComplete → false, getWinnerId → null.
-  Øverst i hver fil: // TODO(B): implementer. Denne filen eies av rolle B. Se AGENTS.md seksjon 5.
+  Øverst i singleElimination.ts og roundRobin.ts: // TODO(B): implementer. Denne filen eies av rolle B. Se AGENTS.md seksjon 5.
+  Øverst i swiss.ts: // TODO(A): implementer. Denne filen eies av rolle A. Se SWISS_TILLEGG.md prompt 3.
 - src/formats/index.ts:
-  - const registry: Record<FormatId, FormatEngine> = { 'single-elimination': singleElimination, 'round-robin': roundRobin };
+  - const registry: Record<FormatId, FormatEngine> = { 'single-elimination': singleElimination, 'round-robin': roundRobin, swiss };
     (Record<FormatId, ...> gjør at TypeScript feiler hvis en ny FormatId mangler i registeret. Det er meningen.)
   - export function getEngine(format: FormatId): FormatEngine
   - export const formatList: FormatEngine[] = Object.values(registry);
@@ -175,10 +202,13 @@ export type Result<T> = { ok: true; value: T } | { ok: false; error: string };
     1. name.trim() tomt → 'Turneringen må ha et navn.'
     2. participantNames: trim hvert navn, fjern tomme. Duplikater (uten hensyn til store/små bokstaver) → 'Deltakernavn må være unike: <navn>.'
     3. Færre enn engine.minParticipants → 'Formatet krever minst <n> deltakere.'
-    4. Lag participants med createId() og seed = indeks + 1.
-    5. matches = engine.generateMatches(participants), inne i try/catch. Feil → { ok: false, error: err.message }.
-    6. Tournament med status 'ongoing', winnerId null, settings = { ...DEFAULT_SETTINGS, ...input.settings }, description, createdAt = updatedAt = now().
-    7. repository.save, returner { ok: true, value }.
+    4. settings = { ...DEFAULT_SETTINGS, ...<{ [felt.key]: felt.defaultValue } for hvert felt i engine.settingsFields ?? []>, ...input.settings }.
+       Valider hvert felt i engine.settingsFields: verdien i settings må være et heltall mellom min og max,
+       ellers { ok: false, error: '<label> må være mellom <min> og <max>.' }
+    5. Lag participants med createId() og seed = indeks + 1.
+    6. matches = engine.generateMatches(participants, settings), inne i try/catch. Feil → { ok: false, error: err.message }.
+    7. Tournament med status 'ongoing', winnerId null, settings, description, createdAt = updatedAt = now().
+    8. repository.save, returner { ok: true, value }.
   recordResult(tournamentId: string, matchId: string, scoreA: number, scoreB: number): Promise<Result<Tournament>>
     1. Turnering finnes ikke → 'Fant ikke turneringen.'
     2. Kamp finnes ikke → 'Fant ikke kampen.'
@@ -204,8 +234,11 @@ Lag håndskrevne, INTERNT KONSISTENTE turneringer med faste id-er (f.eks. 'demo-
 - export const sampleSingleElimination5: utslag, 5 deltakere i en 8-bracket, dvs. 3 walkovers i runde 1 (isBye true, status completed, vinneren allerede flyttet videre). Ingen ordinære kamper spilt.
 - export const sampleRoundRobin4: serie, 4 deltakere, 6 kamper (runde 1–3, 2 kamper per runde). 4 kamper ferdige, hvorav én uavgjort (isDraw true, winnerId null). status 'ongoing'.
 - export const sampleRoundRobin4Standings: Standing[] som stemmer med kampene over (3 poeng seier, 1 uavgjort, 0 tap). D bruker denne før B er ferdig.
-- export const sampleTournaments: Tournament[] = [alle tre turneringene].
-- Bruk morsomme norske deltakernavn (f.eks. lag- eller spillernavn). Turneringsnavn: 'Fredagsturnering i bordtennis', 'Lunsj-FIFA', 'Sjakkserien'.
+- export const sampleSwiss8: sveitsisk, 8 deltakere, settings med swissWinsToAdvance 3 og swissLossesToEliminate 3.
+  Runde 1 ferdig (seed 1 mot 5, 2 mot 6, 3 mot 7, 4 mot 8, alle med resultat). Runde 2 satt opp men ikke spilt:
+  de fire vinnerne fra runde 1 møter hverandre i to kamper, og de fire taperne møter hverandre i to kamper. Ingen runde 3 ennå. status 'ongoing'.
+- export const sampleTournaments: Tournament[] = [alle fire turneringene].
+- Bruk morsomme norske deltakernavn (f.eks. lag- eller spillernavn). Turneringsnavn: 'Fredagsturnering i bordtennis', 'Lunsj-FIFA', 'Sjakkserien', 'Esport-cupen – Swiss stage'.
 
 === STEG 8: UI-grunnmur ===
 Stil: mørkt tema per AGENTS.md (slate-950/900 bakgrunn, slate-100 tekst, amber-400 aksent, emerald for vinner/ferdig, rose for feil/slett). Synlige fokusringer. Labels koblet til felt.
@@ -260,7 +293,7 @@ Avslutt med:
 Ikke stol på sluttrapporten alene. Sjekk selv (3–4 minutter):
 
 - [ ] `npm run dev` → åpne nettleseren → forsiden vises med mørkt tema og header
-- [ ] «Last inn demodata» → tre turneringer dukker opp i listen
+- [ ] «Last inn demodata» → fire turneringer dukker opp i listen (én av dem sveitsisk)
 - [ ] Klikk inn på hver turnering → navn, format og kamper vises uten feil
 - [ ] Åpne appen i to faner, last inn demodata i den ene → den andre oppdateres
 - [ ] `src/types.ts` er identisk med prompten (sammenlign raskt)
