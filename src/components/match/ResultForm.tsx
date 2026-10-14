@@ -3,6 +3,8 @@ import type { FormEvent } from 'react';
 import { Button } from '../ui/Button';
 import { Input } from '../ui/Input';
 import { getEngine } from '../../formats';
+import { useStrings } from '../../hooks/useLanguage';
+import type { Translations } from '../../lib/i18n';
 import { getParticipantName } from '../../lib/tournament';
 import { tournamentService } from '../../store/tournamentService';
 import type { Match, Tournament } from '../../types';
@@ -11,6 +13,29 @@ type ResultFormProps = {
   tournament: Tournament;
   match: Match;
   onDone: () => void;
+};
+
+const strings: Translations<{
+  bothScores: string;
+  noDraws: string;
+  saving: string;
+  save: string;
+  cancel: string;
+}> = {
+  no: {
+    bothScores: 'Fyll inn poeng for begge.',
+    noDraws: 'Uavgjort er ikke lov i dette formatet.',
+    saving: 'Lagrer…',
+    save: 'Lagre resultat',
+    cancel: 'Avbryt',
+  },
+  en: {
+    bothScores: 'Enter a score for both.',
+    noDraws: 'Draws are not allowed in this format.',
+    saving: 'Saving…',
+    save: 'Save result',
+    cancel: 'Cancel',
+  },
 };
 
 function toScore(value: string): number | null {
@@ -24,6 +49,7 @@ export function ResultForm({ tournament, match, onDone }: ResultFormProps) {
   const [scoreB, setScoreB] = useState(match.scoreB !== null ? String(match.scoreB) : '');
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const t = useStrings(strings);
 
   const engine = getEngine(tournament.format);
   const nameA = getParticipantName(tournament, match.participantAId);
@@ -34,7 +60,7 @@ export function ResultForm({ tournament, match, onDone }: ResultFormProps) {
     const a = toScore(scoreA);
     const b = toScore(scoreB);
     if (a === null || b === null) {
-      setError('Fyll inn poeng for begge.');
+      setError(t.bothScores);
       return;
     }
     setSaving(true);
@@ -73,7 +99,7 @@ export function ResultForm({ tournament, match, onDone }: ResultFormProps) {
           onChange={(event) => setScoreB(event.target.value)}
         />
       </div>
-      {!engine.allowsDraws ? <p className="text-xs text-slate-400">Uavgjort er ikke lov i dette formatet.</p> : null}
+      {!engine.allowsDraws ? <p className="text-xs text-slate-400">{t.noDraws}</p> : null}
       {error ? (
         <p role="alert" className="text-sm text-rose-400">
           {error}
@@ -81,10 +107,10 @@ export function ResultForm({ tournament, match, onDone }: ResultFormProps) {
       ) : null}
       <div className="flex flex-wrap gap-2">
         <Button type="submit" size="sm" disabled={saving}>
-          {saving ? 'Lagrer…' : 'Lagre resultat'}
+          {saving ? t.saving : t.save}
         </Button>
         <Button variant="ghost" size="sm" onClick={onDone} disabled={saving}>
-          Avbryt
+          {t.cancel}
         </Button>
       </div>
     </form>

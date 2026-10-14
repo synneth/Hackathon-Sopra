@@ -1,6 +1,13 @@
 import { useState } from 'react';
 import { Button } from '../../components/ui/Button';
+import { useStrings } from '../../hooks/useLanguage';
+import type { Translations } from '../../lib/i18n';
 import type { FormatEngine, Standing, Tournament } from '../../types';
+
+const strings: Translations<{ busy: string; save: string; failed: string }> = {
+  no: { busy: 'Lager bilde…', save: 'Lagre som bilde', failed: 'Kunne ikke lage bildet.' },
+  en: { busy: 'Creating image…', save: 'Save as image', failed: 'Could not create the image.' },
+};
 import { downloadBlob, imageFileName, loadEmbeddedFont, resolvePalette, svgToPngBlob, tournamentToSvg } from './exportImage';
 
 type ExportImageButtonProps = {
@@ -27,6 +34,7 @@ async function tryShare(file: File, title: string): Promise<'shared' | 'cancelle
 export function ExportImageButton({ tournament, engine, standings }: ExportImageButtonProps) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const t = useStrings(strings);
 
   async function handleClick() {
     setBusy(true);
@@ -38,7 +46,7 @@ export function ExportImageButton({ tournament, engine, standings }: ExportImage
       const shared = await tryShare(new File([blob], fileName, { type: 'image/png' }), tournament.name);
       if (shared === 'unsupported') downloadBlob(blob, fileName);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Kunne ikke lage bildet.');
+      setError(err instanceof Error ? err.message : t.failed);
     } finally {
       setBusy(false);
     }
@@ -47,7 +55,7 @@ export function ExportImageButton({ tournament, engine, standings }: ExportImage
   return (
     <div className="flex flex-col items-start gap-1">
       <Button variant="secondary" size="sm" onClick={() => void handleClick()} disabled={busy}>
-        {busy ? 'Lager bilde…' : 'Lagre som bilde'}
+        {busy ? t.busy : t.save}
       </Button>
       {error ? (
         <p role="alert" className="text-sm text-rose-400">

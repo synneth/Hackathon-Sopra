@@ -1,19 +1,21 @@
-import type { ViewType } from '../../types';
+import type { Language, ViewType } from '../../types';
 
 export type SportId = 'chess' | 'football' | 'table-tennis' | 'esport' | 'other';
 
 export type SportOption = {
   id: SportId;
   label: string; // shown in the sport dropdown
+  labelEn: string;
   noun: string; // used inside names, e.g. "fotball"
+  nounEn: string;
 };
 
 export const SPORTS: SportOption[] = [
-  { id: 'other', label: 'Annet / ingen bestemt sport', noun: '' },
-  { id: 'chess', label: 'Sjakk', noun: 'sjakk' },
-  { id: 'football', label: 'Fotball', noun: 'fotball' },
-  { id: 'table-tennis', label: 'Bordtennis', noun: 'bordtennis' },
-  { id: 'esport', label: 'E-sport', noun: 'e-sport' },
+  { id: 'other', label: 'Annet / ingen bestemt sport', labelEn: 'Other / no particular sport', noun: '', nounEn: '' },
+  { id: 'chess', label: 'Sjakk', labelEn: 'Chess', noun: 'sjakk', nounEn: 'chess' },
+  { id: 'football', label: 'Fotball', labelEn: 'Football', noun: 'fotball', nounEn: 'football' },
+  { id: 'table-tennis', label: 'Bordtennis', labelEn: 'Table tennis', noun: 'bordtennis', nounEn: 'table tennis' },
+  { id: 'esport', label: 'E-sport', labelEn: 'Esports', noun: 'e-sport', nounEn: 'esports' },
 ];
 
 export type SizeBucket = 'small' | 'medium' | 'large';
@@ -141,12 +143,91 @@ const TEMPLATES: Template[] = [
   { text: 'Venner til kampen begynner', keywords: ['familie', 'venner', 'kompis', 'gjeng', 'onkel', 'bestemor'] },
 ];
 
+const TEMPLATES_EN: Template[] = [
+  // Works for anything, with or without a sport
+  { text: 'The tournament nobody asked for, but everyone needed' },
+  { text: 'Who needs sleep when there is a competition?' },
+  { text: 'Loser makes the coffee' },
+  { text: 'Pride is on the line' },
+  { text: 'No promises, but the winner gets the glory' },
+  { text: 'The battle for the imaginary gold' },
+  { text: 'Last one standing (or sitting)' },
+  { text: 'Nome Games: This is serious now' },
+  { text: 'Only the trophy can save us' },
+  { text: '{n} players, one winner, zero excuses', sizes: ['medium', 'large'] },
+  { text: '{n} brave souls', sizes: ['small', 'medium'] },
+
+  // Needs a sport
+  { text: 'The {S} Cup' },
+  { text: 'The great {s} showdown' },
+  { text: 'From {s} with love' },
+  { text: 'Who is the best at {s}? Let us find out' },
+  { text: 'Crowning the {s} boss' },
+
+  // Size
+  { text: 'Cosy {s} night', sizes: ['small'] },
+  { text: 'Small but fierce: {S} edition', sizes: ['small'] },
+  { text: 'Medium-sized egos in {s}', sizes: ['medium'] },
+  { text: 'When {n} people think they are the best at {s}', sizes: ['medium'] },
+  { text: 'The great {s} championship', sizes: ['large'] },
+  { text: '{S} chaos is a fact', sizes: ['large'] },
+
+  // Bracket formats
+  { text: '{S} knockout: survive or go home', views: ['bracket'] },
+  { text: 'Advance or go home', views: ['bracket'] },
+  { text: 'Loser does the dishes', views: ['bracket'] },
+  { text: 'Sudden death in {s}', views: ['bracket'] },
+
+  // Table formats
+  { text: 'Everyone against everyone', views: ['table'] },
+  { text: 'The {s} marathon', views: ['table'] },
+  { text: 'The league that never ends', views: ['table'] },
+  { text: 'The {s} points hunt', views: ['table'] },
+
+  // Sport-specific
+  { text: 'The pawn who became queen', sports: ['chess'] },
+  { text: 'Castle or die', sports: ['chess'] },
+  { text: 'Checkmate, but still smiling', sports: ['chess'] },
+  { text: 'Offside is a lifestyle choice', sports: ['football'] },
+  { text: 'VAR is watching you', sports: ['football'] },
+  { text: 'The referee is always blind', sports: ['football'] },
+  { text: 'Ping pong, no mercy', sports: ['table-tennis'] },
+  { text: 'Smash and grin', sports: ['table-tennis'] },
+  { text: 'Small ball, big egos', sports: ['table-tennis'] },
+  { text: 'Respawn and revenge', sports: ['esport'] },
+  { text: 'GG, no EZ', sports: ['esport'] },
+  { text: 'Low ping, high pulse', sports: ['esport'] },
+  { text: 'Press F to continue', sports: ['esport'] },
+
+  // Uses participant names
+  { text: '{navn} against the world' },
+  { text: 'The hunt for {navn}' },
+  { text: 'Can anyone stop {navn}?' },
+  { text: 'Revenge of {navn}' },
+  { text: '{navn} vs {navn2}: The showdown nobody asked for' },
+  { text: '{navn} thinks they will win. {navn2} knows better' },
+  { text: '{navn}, {navn2} and everyone else', sizes: ['small', 'medium'] },
+  { text: 'Everyone against {navn}', views: ['bracket'] },
+
+  // Picks up words from the description
+  { text: 'Revenge of the elves', keywords: ['christmas', 'xmas', 'december', 'new year'] },
+  { text: 'Mulled wine and gold', keywords: ['christmas', 'xmas', 'december', 'new year'] },
+  { text: 'The meeting that could have been an email', keywords: ['office', 'work', 'company', 'team', 'colleague', 'meeting'] },
+  { text: 'Team building with sharp elbows', keywords: ['office', 'work', 'company', 'team', 'colleague', 'meeting'] },
+  { text: 'HR is watching', keywords: ['office', 'work', 'company', 'team', 'colleague', 'meeting'] },
+  { text: 'Friday fever', keywords: ['friday', 'weekend', 'evening', 'beer', 'party', 'birthday'] },
+  { text: 'Sunburnt and victorious', keywords: ['summer', 'sun', 'outdoor', 'beach', 'garden', 'camping'] },
+  { text: 'The teachers are watching', keywords: ['school', 'class', 'student', 'teacher', 'canteen'] },
+  { text: 'The family feud', keywords: ['family', 'friends', 'mates', 'uncle', 'grandma'] },
+];
+
 export type SuggestInput = {
   sport: SportId;
   participantCount: number;
   view: ViewType;
   participantNames?: string[];
   description?: string;
+  language?: Language;
 };
 
 const MAX_SUGGESTIONS = 5;
@@ -241,12 +322,14 @@ function isUsable(
   return true;
 }
 
-// Returns up to 5 unique Norwegian name suggestions. No network calls.
+// Returns up to 5 unique name suggestions in the given language (default Norwegian). No network calls.
 export function suggestNames(input: SuggestInput, random: () => number = Math.random): string[] {
-  const noun = SPORTS.find((sport) => sport.id === input.sport)?.noun ?? '';
+  const english = input.language === 'en';
+  const sport = SPORTS.find((item) => item.id === input.sport);
+  const noun = (english ? sport?.nounEn : sport?.noun) ?? '';
   const size = getSizeBucket(input.participantCount);
   const people = cleanNames(input.participantNames);
-  const usable = TEMPLATES.filter((template) => isUsable(template, input, noun, size, people.length));
+  const usable = (english ? TEMPLATES_EN : TEMPLATES).filter((template) => isUsable(template, input, noun, size, people.length));
 
   // Personal touches (description, names, sport) first, then the general ones
   const themed = shuffle(usable.filter((template) => template.keywords), random);

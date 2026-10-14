@@ -1,4 +1,4 @@
-import type { FormatEngine, FormatSettingField, Language, TournamentStatus } from '../types';
+import type { FormatEngine, FormatSettingField, Language, StandingState, TournamentStatus } from '../types';
 
 export type Translations<T> = Record<Language, T>;
 
@@ -25,6 +25,15 @@ const statusLabels: Translations<Record<TournamentStatus, string>> = {
 
 export function statusLabel(status: TournamentStatus, language: Language): string {
   return statusLabels[language][status];
+}
+
+const standingStateLabels: Translations<Record<StandingState, string>> = {
+  no: { active: 'Med', advanced: 'Videre', eliminated: 'Ute' },
+  en: { active: 'In', advanced: 'Through', eliminated: 'Out' },
+};
+
+export function standingStateLabel(state: StandingState, language: Language): string {
+  return standingStateLabels[language][state];
 }
 
 const engineErrors: Record<string, string> = {

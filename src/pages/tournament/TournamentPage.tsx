@@ -11,15 +11,43 @@ import { StandingsTable } from '../../components/table/StandingsTable';
 import { Badge } from '../../components/ui/Badge';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { getEngine } from '../../formats';
+import { useLanguage, useStrings } from '../../hooks/useLanguage';
 import { useTournament } from '../../hooks/useTournament';
+import { engineLabel, statusLabel, type Translations } from '../../lib/i18n';
 import { getParticipantName } from '../../lib/tournament';
 import type { FormatEngine, Standing, Tournament, TournamentStatus } from '../../types';
 import { ExportImageButton } from './ExportImageButton';
 
-const statusLabel: Record<TournamentStatus, string> = {
-  draft: 'Utkast',
-  ongoing: 'Pågår',
-  finished: 'Ferdig',
+const strings: Translations<{
+  table: string;
+  matches: string;
+  loading: string;
+  notFoundTitle: string;
+  notFoundDescription: string;
+  backToList: string;
+  allTournaments: string;
+  participants: (n: number) => string;
+}> = {
+  no: {
+    table: 'Tabell',
+    matches: 'Kamper',
+    loading: 'Laster turnering…',
+    notFoundTitle: 'Fant ikke turneringen',
+    notFoundDescription: 'Den kan ha blitt slettet, eller lenken er feil.',
+    backToList: 'Tilbake til turneringer',
+    allTournaments: '← Alle turneringer',
+    participants: (n) => `${n} deltakere`,
+  },
+  en: {
+    table: 'Standings',
+    matches: 'Matches',
+    loading: 'Loading tournament…',
+    notFoundTitle: 'Tournament not found',
+    notFoundDescription: 'It may have been deleted, or the link is wrong.',
+    backToList: 'Back to tournaments',
+    allTournaments: '← All tournaments',
+    participants: (n) => `${n} participants`,
+  },
 };
 
 const statusTone: Record<TournamentStatus, 'neutral' | 'success' | 'warning'> = {
@@ -35,14 +63,15 @@ function getStandings(tournament: Tournament, engine: FormatEngine): Standing[] 
 }
 
 function TableView({ tournament, standings }: { tournament: Tournament; standings: Standing[] }) {
+  const t = useStrings(strings);
   return (
     <div className="flex flex-col gap-8">
       <section className="flex flex-col gap-3">
-        <h2 className="text-xl font-semibold text-slate-100">Tabell</h2>
+        <h2 className="text-xl font-semibold text-slate-100">{t.table}</h2>
         <StandingsTable tournament={tournament} standings={standings} />
       </section>
       <section className="flex flex-col gap-3">
-        <h2 className="text-xl font-semibold text-slate-100">Kamper</h2>
+        <h2 className="text-xl font-semibold text-slate-100">{t.matches}</h2>
         <MatchList tournament={tournament} />
       </section>
     </div>
@@ -53,19 +82,21 @@ export function TournamentPage() {
   const { id } = useParams();
   const { tournament, loading } = useTournament(id);
   const { celebrate, stop } = useWinnerCelebration(id, tournament?.status);
+  const t = useStrings(strings);
+  const { language } = useLanguage();
 
   if (loading) {
-    return <p className="text-slate-400">Laster turnering…</p>;
+    return <p className="text-slate-400">{t.loading}</p>;
   }
 
   if (!tournament) {
     return (
       <EmptyState
-        title="Fant ikke turneringen"
-        description="Den kan ha blitt slettet, eller lenken er feil."
+        title={t.notFoundTitle}
+        description={t.notFoundDescription}
         action={
           <Link to="/" className="rounded-md font-medium text-amber-400 hover:text-amber-300">
-            Tilbake til turneringer
+            {t.backToList}
           </Link>
         }
       />
@@ -82,14 +113,14 @@ export function TournamentPage() {
     <section className="flex flex-col gap-6">
       <div className="flex flex-col gap-2">
         <Link to="/" className="w-fit rounded-md text-sm text-slate-400 hover:text-amber-400">
-          ← Alle turneringer
+          {t.allTournaments}
         </Link>
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="text-3xl font-bold text-amber-400">{tournament.name}</h1>
-          <Badge tone={statusTone[tournament.status]}>{statusLabel[tournament.status]}</Badge>
+          <Badge tone={statusTone[tournament.status]}>{statusLabel(tournament.status, language)}</Badge>
         </div>
         <p className="text-slate-400">
-          {engine.label} · {tournament.participants.length} deltakere
+          {engineLabel(engine, language)} · {t.participants(tournament.participants.length)}
         </p>
         {tournament.description ? <p className="text-slate-300">{tournament.description}</p> : null}
         {tournament.matches.length > 0 ? (

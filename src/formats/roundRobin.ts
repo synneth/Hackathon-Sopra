@@ -103,7 +103,9 @@ function stats(tournament: Tournament): Standing[] {
 export const roundRobin: FormatEngine = {
   id: 'round-robin',
   label: 'Serie (alle mot alle)',
+  labelEn: 'Round robin',
   description: 'Alle møter alle én gang. Flest poeng vinner.',
+  descriptionEn: 'Everyone meets everyone once. Most points wins.',
   view: 'table',
   minParticipants: 2,
   allowsDraws: true,

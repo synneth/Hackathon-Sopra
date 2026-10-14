@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react';
-import type { ViewType } from '../../types';
+import { useStrings } from '../../hooks/useLanguage';
+import type { Translations } from '../../lib/i18n';
+import type { Language, ViewType } from '../../types';
 import { Button } from '../ui/Button';
 import { createRandom, suggestNames } from './suggestNames';
 import type { SportId } from './suggestNames';
@@ -10,7 +12,13 @@ type NameSuggestionsProps = {
   view: ViewType;
   participantNames: string[];
   description: string;
+  language: Language;
   onPick: (name: string) => void;
+};
+
+const strings: Translations<{ prompt: string; more: string }> = {
+  no: { prompt: 'Trenger du et navn? Prøv et av disse', more: 'Flere forslag' },
+  en: { prompt: 'Need a name? Try one of these', more: 'More suggestions' },
 };
 
 export function NameSuggestions({
@@ -19,26 +27,28 @@ export function NameSuggestions({
   view,
   participantNames,
   description,
+  language,
   onPick,
 }: NameSuggestionsProps) {
+  const t = useStrings(strings);
   const [round, setRound] = useState(1);
 
   // Seeded by the round so the list does not jump around on every re-render
   const names = useMemo(
     () =>
       suggestNames(
-        { sport, participantCount, view, participantNames, description },
+        { sport, participantCount, view, participantNames, description, language },
         createRandom(round * 7919 + sport.length),
       ),
-    [sport, participantCount, view, participantNames, description, round],
+    [sport, participantCount, view, participantNames, description, language, round],
   );
 
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm font-medium text-slate-100">Trenger du et navn? Prøv et av disse</p>
+        <p className="text-sm font-medium text-slate-100">{t.prompt}</p>
         <Button variant="ghost" size="sm" onClick={() => setRound((r) => r + 1)}>
-          Flere forslag
+          {t.more}
         </Button>
       </div>
       <ul className="flex flex-wrap gap-2">

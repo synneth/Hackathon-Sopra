@@ -30,7 +30,9 @@ function byId(matches: Match[]): Map<string, Match> {
 export const singleElimination: FormatEngine = {
   id: 'single-elimination',
   label: 'Utslagsturnering',
+  labelEn: 'Knockout',
   description: 'Taperen ryker ut. Vinneren går videre til neste runde.',
+  descriptionEn: 'The loser is out. The winner goes through to the next round.',
   view: 'bracket',
   minParticipants: 2,
   allowsDraws: false,

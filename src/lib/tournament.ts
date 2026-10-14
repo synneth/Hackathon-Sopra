@@ -1,13 +1,15 @@
 import type { Match, Tournament } from '../types';
+import { getLanguage } from './language';
 
 export function now(): string {
   return new Date().toISOString();
 }
 
 export function getParticipantName(t: Tournament, id: string | null): string {
-  if (id === null) return 'Ikke avgjort';
+  const en = getLanguage() === 'en';
+  if (id === null) return en ? 'To be decided' : 'Ikke avgjort';
   const participant = t.participants.find((item) => item.id === id);
-  return participant ? participant.name : 'Ukjent';
+  return participant ? participant.name : en ? 'Unknown' : 'Ukjent';
 }
 
 export function getMatchesByRound(t: Tournament): Match[][] {

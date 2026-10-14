@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { useStrings } from '../../hooks/useLanguage';
+import type { Translations } from '../../lib/i18n';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { Input } from '../ui/Input';
@@ -13,6 +15,64 @@ type ParticipantsInputProps = {
   onRankingChange: (name: string, text: string) => void;
 };
 
+const strings: Translations<{
+  title: string;
+  count: (added: number, min: number) => string;
+  alreadyAdded: (name: string) => string;
+  add: string;
+  addLabel: string;
+  addPlaceholder: string;
+  ranking: string;
+  rankingFor: (name: string) => string;
+  rankingInvalid: string;
+  remove: string;
+  removeName: (name: string) => string;
+  none: string;
+  rankingHelp: string;
+  seeding: string;
+  randomOrder: string;
+  thenRandom: (count: number) => string;
+}> = {
+  no: {
+    title: 'Deltakere',
+    count: (added, min) => `${added} lagt til (minst ${min})`,
+    alreadyAdded: (name) => `«${name}» er allerede lagt til.`,
+    add: 'Legg til',
+    addLabel: 'Legg til deltaker',
+    addPlaceholder: 'Skriv et navn og trykk Enter',
+    ranking: 'Rangering',
+    rankingFor: (name) => `Rangering for ${name}`,
+    rankingInvalid: 'Bruk et helt tall fra 1.',
+    remove: 'Fjern',
+    removeName: (name) => `Fjern ${name}`,
+    none: 'Ingen deltakere ennå.',
+    rankingHelp:
+      'Rangering er valgfritt. Lavere tall er bedre (1 = best). Rangerte deltakere seedes først, og deltakere uten rangering trekkes tilfeldig når turneringen opprettes.',
+    seeding: 'Seeding: ',
+    randomOrder: 'tilfeldig rekkefølge',
+    thenRandom: (count) => `deretter ${count} tilfeldig`,
+  },
+  en: {
+    title: 'Participants',
+    count: (added, min) => `${added} added (at least ${min})`,
+    alreadyAdded: (name) => `“${name}” has already been added.`,
+    add: 'Add',
+    addLabel: 'Add participant',
+    addPlaceholder: 'Type a name and press Enter',
+    ranking: 'Ranking',
+    rankingFor: (name) => `Ranking for ${name}`,
+    rankingInvalid: 'Use a whole number from 1.',
+    remove: 'Remove',
+    removeName: (name) => `Remove ${name}`,
+    none: 'No participants yet.',
+    rankingHelp:
+      'Ranking is optional. Lower is better (1 = best). Ranked participants are seeded first, and participants without a ranking are drawn at random when the tournament is created.',
+    seeding: 'Seeding: ',
+    randomOrder: 'random order',
+    thenRandom: (count) => `then ${count} at random`,
+  },
+};
+
 export function ParticipantsInput({
   participants,
   minParticipants,
@@ -20,6 +80,7 @@ export function ParticipantsInput({
   onChange,
   onRankingChange,
 }: ParticipantsInputProps) {
+  const t = useStrings(strings);
   const [draft, setDraft] = useState('');
   const [error, setError] = useState<string | undefined>(undefined);
 
@@ -30,7 +91,7 @@ export function ParticipantsInput({
     }
     const exists = participants.some((p) => p.toLocaleLowerCase('nb') === name.toLocaleLowerCase('nb'));
     if (exists) {
-      setError(`«${name}» er allerede lagt til.`);
+      setError(t.alreadyAdded(name));
       return;
     }
     onChange([...participants, name]);
@@ -50,17 +111,16 @@ export function ParticipantsInput({
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold text-slate-100">Deltakere</h2>
-        <Badge tone={enough ? 'success' : 'warning'}>
-          {participants.length} lagt til (minst {minParticipants})
-        </Badge>
+        <h2 className="text-lg font-semibold text-slate-100">{t.title}</h2>
+        <Badge tone={enough ? 'success' : 'warning'}>{t.count(participants.length, minParticipants)}</Badge>
       </div>
 
       <div className="flex items-end gap-2">
         <div className="flex-1">
           <Input
-            label="Legg til deltaker"
-            placeholder="Skriv et navn og trykk Enter"
+            id="add-participant"
+            label={t.addLabel}
+            placeholder={t.addPlaceholder}
             value={draft}
             onChange={(e) => {
               setDraft(e.target.value);
@@ -77,7 +137,7 @@ export function ParticipantsInput({
           />
         </div>
         <Button variant="secondary" onClick={addParticipant} disabled={draft.trim() === ''}>
-          Legg til
+          {t.add}
         </Button>
       </div>
 
@@ -98,13 +158,13 @@ export function ParticipantsInput({
                     type="number"
                     inputMode="numeric"
                     min={1}
-                    placeholder="Rangering"
-                    aria-label={`Rangering for ${name}`}
+                    placeholder={t.ranking}
+                    aria-label={t.rankingFor(name)}
                     value={rankings[rankingKey(name)] ?? ''}
                     onChange={(e) => onRankingChange(name, e.target.value)}
                     error={
                       (rankings[rankingKey(name)] ?? '') !== '' && parseRanking(rankings[rankingKey(name)]) === null
-                        ? 'Bruk et helt tall fra 1.'
+                        ? t.rankingInvalid
                         : undefined
                     }
                   />
@@ -112,32 +172,29 @@ export function ParticipantsInput({
                 <Button
                   variant="ghost"
                   size="sm"
-                  aria-label={`Fjern ${name}`}
+                  aria-label={t.removeName(name)}
                   onClick={() => removeParticipant(index)}
                 >
-                  Fjern
+                  {t.remove}
                 </Button>
               </div>
             </li>
           ))}
         </ol>
       ) : (
-        <p className="text-sm text-slate-400">Ingen deltakere ennå.</p>
+        <p className="text-sm text-slate-400">{t.none}</p>
       )}
 
-      <p className="text-sm text-slate-400">
-        Rangering er valgfritt. Lavere tall er bedre (1 = best). Rangerte deltakere seedes først, og deltakere uten
-        rangering trekkes tilfeldig når turneringen opprettes.
-      </p>
+      <p className="text-sm text-slate-400">{t.rankingHelp}</p>
       {participants.length > 0 ? (
         <p className="text-sm text-slate-100">
-          <span className="text-slate-400">Seeding: </span>
+          <span className="text-slate-400">{t.seeding}</span>
           {rankedNames.map((name, index) => `${index + 1}. ${name}`).join(', ')}
           {rankedNames.length > 0 && unrankedCount > 0 ? ', ' : ''}
           {unrankedCount > 0
             ? rankedNames.length === 0
-              ? 'tilfeldig rekkefølge'
-              : `deretter ${unrankedCount} tilfeldig`
+              ? t.randomOrder
+              : t.thenRandom(unrankedCount)
             : ''}
         </p>
       ) : null}

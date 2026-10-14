@@ -12,12 +12,54 @@ import { Card } from '../../components/ui/Card';
 import { Input } from '../../components/ui/Input';
 import { Select } from '../../components/ui/Select';
 import { formatList } from '../../formats';
+import { useLanguage, useStrings } from '../../hooks/useLanguage';
+import { engineDescription, engineLabel, type Translations } from '../../lib/i18n';
 import { tournamentService } from '../../store/tournamentService';
 import type { FormatId, TournamentSettings } from '../../types';
 import { orderByRanking, rankingKey } from '../../components/create/seeding';
 import type { RankingTexts } from '../../components/create/seeding';
 
+const strings: Translations<{
+  title: string;
+  name: string;
+  namePlaceholder: string;
+  nameRequired: string;
+  sport: string;
+  description: string;
+  descriptionPlaceholder: string;
+  format: string;
+  creating: string;
+  create: string;
+}> = {
+  no: {
+    title: 'Ny turnering',
+    name: 'Navn',
+    namePlaceholder: 'F.eks. Nome Games 2026',
+    nameRequired: 'Navn må fylles ut.',
+    sport: 'Sport (valgfritt, gir bedre navneforslag)',
+    description: 'Beskrivelse (valgfritt)',
+    descriptionPlaceholder: 'F.eks. sted, dato eller regler',
+    format: 'Format',
+    creating: 'Oppretter…',
+    create: 'Opprett turnering',
+  },
+  en: {
+    title: 'New tournament',
+    name: 'Name',
+    namePlaceholder: 'E.g. Nome Games 2026',
+    nameRequired: 'Name is required.',
+    sport: 'Sport (optional, gives better name suggestions)',
+    description: 'Description (optional)',
+    descriptionPlaceholder: 'E.g. venue, date or rules',
+    format: 'Format',
+    creating: 'Creating…',
+    create: 'Create tournament',
+  },
+};
+
 export function CreatePage() {
+  const t = useStrings(strings);
+  const { language } = useLanguage();
   const navigate = useNavigate();
   const [name, setName] = useState('');
   const [nameTouched, setNameTouched] = useState(false);
@@ -34,7 +76,7 @@ export function CreatePage() {
   const engine = formatList.find((item) => item.id === formatId) ?? formatList[0];
   const fields = engine.settingsFields ?? [];
 
-  const nameError = nameTouched && name.trim() === '' ? 'Navn må fylles ut.' : undefined;
+  const nameError = nameTouched && name.trim() === '' ? t.nameRequired : undefined;
   const canSubmit = name.trim() !== '' && participants.length >= engine.minParticipants && !submitting;
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -67,13 +109,14 @@ export function CreatePage() {
 
   return (
     <section className="flex flex-col gap-6">
-      <h1 className="text-3xl font-bold text-amber-400">Ny turnering</h1>
+      <h1 className="text-3xl font-bold text-amber-400">{t.title}</h1>
 
       <form onSubmit={(e) => void handleSubmit(e)} className="flex flex-col gap-6">
         <Card className="flex flex-col gap-4">
           <Input
-            label="Navn"
-            placeholder="F.eks. Nome Games 2026"
+            id="tournament-name"
+            label={t.name}
+            placeholder={t.namePlaceholder}
             value={name}
             onChange={(e) => {
               setName(e.target.value);
@@ -83,7 +126,8 @@ export function CreatePage() {
             maxLength={80}
           />
           <Select
-            label="Sport (valgfritt, gir bedre navneforslag)"
+            id="tournament-sport"
+            label={t.sport}
             value={sport}
             onChange={(e) => {
               const next = SPORTS.find((item) => item.id === e.target.value);
@@ -91,7 +135,7 @@ export function CreatePage() {
                 setSport(next.id);
               }
             }}
-            options={SPORTS.map((item) => ({ value: item.id, label: item.label }))}
+            options={SPORTS.map((item) => ({ value: item.id, label: language === 'en' ? item.labelEn : item.label }))}
           />
           <NameSuggestions
             sport={sport}
@@ -99,14 +143,16 @@ export function CreatePage() {
             view={engine.view}
             participantNames={participants}
             description={description}
+            language={language}
             onPick={(picked) => {
               setName(picked);
               setNameTouched(true);
             }}
           />
           <Input
-            label="Beskrivelse (valgfritt)"
-            placeholder="F.eks. sted, dato eller regler"
+            id="tournament-description"
+            label={t.description}
+            placeholder={t.descriptionPlaceholder}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             maxLength={200}
@@ -115,7 +161,8 @@ export function CreatePage() {
 
         <Card className="flex flex-col gap-4">
           <Select
-            label="Format"
+            id="tournament-format"
+            label={t.format}
             value={formatId}
             onChange={(e) => {
               const next = formatList.find((item) => item.id === e.target.value);
@@ -124,9 +171,9 @@ export function CreatePage() {
                 setSettingsText({});
               }
             }}
-            options={formatList.map((item) => ({ value: item.id, label: item.label }))}
+            options={formatList.map((item) => ({ value: item.id, label: engineLabel(item, language) }))}
           />
-          <p className="text-sm text-slate-400">{engine.description}</p>
+          <p className="text-sm text-slate-400">{engineDescription(engine, language)}</p>
           <FormatSettings
             fields={fields}
             values={settingsText}
@@ -152,7 +199,7 @@ export function CreatePage() {
 
         <div className="flex justify-end">
           <Button type="submit" disabled={!canSubmit}>
-            {submitting ? 'Oppretter…' : 'Opprett turnering'}
+            {submitting ? t.creating : t.create}
           </Button>
         </div>
       </form>

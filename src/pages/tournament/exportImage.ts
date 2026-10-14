@@ -2,8 +2,64 @@
 // Colours come from the app theme (Tailwind classes resolved at export time), so the image follows the
 // current design and light/dark mode. The Montserrat font is embedded, since SVG images cannot load web fonts.
 
+import { engineLabel, standingStateLabel, type Translations } from '../../lib/i18n';
+import { getLanguage } from '../../lib/language';
 import { getMatchesByRound, getParticipantName } from '../../lib/tournament';
 import type { FormatEngine, Match, Standing, StandingState, Tournament } from '../../types';
+
+const imageStrings: Translations<{
+  participants: (n: number) => string;
+  winner: (name: string) => string;
+  walkover: string;
+  undecided: string;
+  final: string;
+  round: (n: number) => string;
+  table: string;
+  participant: string;
+  status: string;
+  matches: string;
+  columns: { played: string; wins: string; draws: string; losses: string; points: string };
+  fileFallback: string;
+  fontError: string;
+  imageError: string;
+}> = {
+  no: {
+    participants: (n) => `${n} deltakere`,
+    winner: (name) => `🏆 Vinner: ${name}`,
+    walkover: 'Walkover',
+    undecided: 'Ikke avgjort',
+    final: 'Finale',
+    round: (n) => `Runde ${n}`,
+    table: 'TABELL',
+    participant: 'DELTAKER',
+    status: 'STATUS',
+    matches: 'KAMPER',
+    columns: { played: 'K', wins: 'S', draws: 'U', losses: 'T', points: 'P' },
+    fileFallback: 'turnering',
+    fontError: 'Kunne ikke lese fonten.',
+    imageError: 'Kunne ikke lage bildet.',
+  },
+  en: {
+    participants: (n) => `${n} participants`,
+    winner: (name) => `🏆 Winner: ${name}`,
+    walkover: 'Walkover',
+    undecided: 'To be decided',
+    final: 'Final',
+    round: (n) => `Round ${n}`,
+    table: 'STANDINGS',
+    participant: 'PARTICIPANT',
+    status: 'STATUS',
+    matches: 'MATCHES',
+    columns: { played: 'P', wins: 'W', draws: 'D', losses: 'L', points: 'Pts' },
+    fileFallback: 'tournament',
+    fontError: 'Could not read the font.',
+    imageError: 'Could not create the image.',
+  },
+};
+
+function s() {
+  return imageStrings[getLanguage()];
+}
 
 // ---------- Theme ----------
 
@@ -64,7 +120,7 @@ function blobToDataUrl(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result));
-    reader.onerror = () => reject(new Error('Kunne ikke lese fonten.'));
+    reader.onerror = () => reject(new Error(s().fontError));
     reader.readAsDataURL(blob);
   });
 }
@@ -147,14 +203,14 @@ function header(c: Palette, tournament: Tournament, engine: FormatEngine, width:
   const parts = [
     text(PAD, 40, 'NOME GAMES', { size: 13, weight: 800, fill: c.accent, spacing: 1.5 }),
     text(PAD, 80, clip(tournament.name, 34).toLocaleUpperCase('nb'), { size: 30, weight: 800, fill: c.accent }),
-    text(PAD, 108, `${engine.label} · ${tournament.participants.length} deltakere`, { size: 15, fill: c.subtle }),
+    text(PAD, 108, `${engineLabel(engine, getLanguage())} · ${s().participants(tournament.participants.length)}`, { size: 15, fill: c.subtle }),
   ];
   const winner = winnerName(tournament);
   if (winner === null) return { svg: parts.join(''), height: 132 };
 
   parts.push(
     `<rect x="${PAD}" y="126" width="${width - PAD * 2}" height="52" rx="16" fill="${c.winBg}" stroke="${c.winBorder}"/>`,
-    text(width / 2, 159, `🏆 Vinner: ${clip(winner, 40)}`, { size: 20, weight: 800, fill: c.win, anchor: 'middle' }),
+    text(width / 2, 159, s().winner(clip(winner, 40)), { size: 20, weight: 800, fill: c.win, anchor: 'middle' }),
   );
   return { svg: parts.join(''), height: 198 };
 }
@@ -169,8 +225,8 @@ const V_GAP = 20;
 const LABEL_H = 34;
 
 function roundLabel(matches: Match[], roundNumber: number): string {
-  if (matches.length === 1 && matches[0].nextMatchId === null) return 'Finale';
-  return `Runde ${roundNumber}`;
+  if (matches.length === 1 && matches[0].nextMatchId === null) return s().final;
+  return s().round(roundNumber);
 }
 
 function slotRow(c: Palette, tournament: Tournament, match: Match, slot: 'A' | 'B', x: number, y: number): string {
@@ -183,7 +239,7 @@ function slotRow(c: Palette, tournament: Tournament, match: Match, slot: 'A' | '
   let name: string;
   let options: TextOptions;
   if (participantId === null) {
-    name = match.isBye ? 'Walkover' : 'Ikke avgjort';
+    name = match.isBye ? s().walkover : s().undecided;
     options = { fill: c.muted, italic: true };
   } else {
     name = clip(getParticipantName(tournament, participantId), 20);
@@ -268,12 +324,6 @@ const TABLE_W = 760;
 const TABLE_ROW_H = 36;
 const MATCH_LINE_H = 26;
 
-const stateLabel: Record<StandingState, string> = {
-  active: 'Med',
-  advanced: 'Videre',
-  eliminated: 'Ute',
-};
-
 function stateColor(c: Palette, state: StandingState): string {
   return state === 'advanced' ? c.winStrong : state === 'eliminated' ? c.danger : c.subtle;
 }
@@ -282,7 +332,7 @@ function matchLine(c: Palette, tournament: Tournament, match: Match, x: number, 
   const text = makeText(c);
   const center = x + colWidth / 2;
   const nameA = clip(getParticipantName(tournament, match.participantAId), 15);
-  const nameB = match.isBye ? 'Walkover' : clip(getParticipantName(tournament, match.participantBId), 15);
+  const nameB = match.isBye ? s().walkover : clip(getParticipantName(tournament, match.participantBId), 15);
   const winA = match.winnerId !== null && match.winnerId === match.participantAId;
   const winB = match.winnerId !== null && match.winnerId === match.participantBId;
   const done = match.status === 'completed' && !match.isBye;
@@ -308,11 +358,13 @@ function tableToSvg(c: Palette, fontCss: string, tournament: Tournament, engine:
   const right = width - PAD - 16;
   const stateX = right - 64;
   const numericRight = showState ? stateX - 24 : right;
+  const labels = s();
+  const pointsLabel = labels.columns.points;
   const columns: { label: string; value: (row: Standing) => string }[] = [
-    { label: 'K', value: (row) => String(row.played) },
-    { label: 'S', value: (row) => String(row.wins) },
-    { label: 'U', value: (row) => String(row.draws) },
-    { label: 'T', value: (row) => String(row.losses) },
+    { label: labels.columns.played, value: (row) => String(row.played) },
+    { label: labels.columns.wins, value: (row) => String(row.wins) },
+    { label: labels.columns.draws, value: (row) => String(row.draws) },
+    { label: labels.columns.losses, value: (row) => String(row.losses) },
     {
       label: '+/-',
       value: (row) => {
@@ -321,13 +373,13 @@ function tableToSvg(c: Palette, fontCss: string, tournament: Tournament, engine:
       },
     },
     ...(showTiebreak ? [{ label: 'TB', value: (row: Standing) => (row.tiebreak !== undefined ? String(row.tiebreak) : '') }] : []),
-    { label: 'P', value: (row) => String(row.points) },
+    { label: pointsLabel, value: (row) => String(row.points) },
   ];
   const colStep = 46;
   const colRight = (index: number) => numericRight - (columns.length - 1 - index) * colStep;
 
   let y = head.height;
-  parts.push(text(PAD, y + 10, 'TABELL', { size: 13, weight: 700, fill: c.accent, spacing: 1 }));
+  parts.push(text(PAD, y + 10, labels.table, { size: 13, weight: 700, fill: c.accent, spacing: 1 }));
   y += 24;
 
   const tableHeight = TABLE_ROW_H * (standings.length + 1);
@@ -335,11 +387,11 @@ function tableToSvg(c: Palette, fontCss: string, tournament: Tournament, engine:
 
   const headerBaseline = y + TABLE_ROW_H / 2 + 5;
   parts.push(text(PAD + 16, headerBaseline, '#', { size: 12, weight: 700, fill: c.subtle }));
-  parts.push(text(PAD + 50, headerBaseline, 'DELTAKER', { size: 12, weight: 700, fill: c.subtle }));
+  parts.push(text(PAD + 50, headerBaseline, labels.participant, { size: 12, weight: 700, fill: c.subtle }));
   columns.forEach((column, index) => {
-    parts.push(text(colRight(index), headerBaseline, column.label, { size: 12, weight: 700, fill: column.label === 'P' ? c.accent : c.subtle, anchor: 'end' }));
+    parts.push(text(colRight(index), headerBaseline, column.label, { size: 12, weight: 700, fill: column.label === pointsLabel ? c.accent : c.subtle, anchor: 'end' }));
   });
-  if (showState) parts.push(text(stateX, headerBaseline, 'STATUS', { size: 12, weight: 700, fill: c.subtle }));
+  if (showState) parts.push(text(stateX, headerBaseline, labels.status, { size: 12, weight: 700, fill: c.subtle }));
 
   standings.forEach((row, rowIndex) => {
     const rowTop = y + TABLE_ROW_H * (rowIndex + 1);
@@ -354,11 +406,11 @@ function tableToSvg(c: Palette, fontCss: string, tournament: Tournament, engine:
       }),
     );
     columns.forEach((column, index) => {
-      const isPoints = column.label === 'P';
+      const isPoints = column.label === pointsLabel;
       parts.push(text(colRight(index), baseline, column.value(row), { anchor: 'end', fill: isPoints ? c.text : c.body, weight: isPoints ? 800 : 500 }));
     });
     if (showState && row.state) {
-      parts.push(text(stateX, baseline, stateLabel[row.state], { size: 13, weight: 700, fill: stateColor(c, row.state) }));
+      parts.push(text(stateX, baseline, standingStateLabel(row.state, getLanguage()), { size: 13, weight: 700, fill: stateColor(c, row.state) }));
     }
   });
   y += tableHeight + 36;
@@ -366,7 +418,7 @@ function tableToSvg(c: Palette, fontCss: string, tournament: Tournament, engine:
   // Match results: rounds flow into two columns, each round placed in the shorter column.
   const rounds = getMatchesByRound(tournament).filter((matches) => matches.length > 0);
   if (rounds.length > 0) {
-    parts.push(text(PAD, y, 'KAMPER', { size: 13, weight: 700, fill: c.accent, spacing: 1 }));
+    parts.push(text(PAD, y, labels.matches, { size: 13, weight: 700, fill: c.accent, spacing: 1 }));
     y += 26;
     const colGap = 24;
     const colWidth = (width - PAD * 2 - colGap) / 2;
@@ -378,7 +430,7 @@ function tableToSvg(c: Palette, fontCss: string, tournament: Tournament, engine:
       let cursor = columnHeights[column];
       const blockHeight = 32 + matches.length * MATCH_LINE_H + 10;
       parts.push(`<rect x="${x}" y="${cursor}" width="${colWidth}" height="${blockHeight}" rx="16" fill="${c.card}" stroke="${c.border}"/>`);
-      parts.push(text(x + 16, cursor + 24, `Runde ${matches[0].round}`, { size: 13, weight: 700, fill: c.subtle }));
+      parts.push(text(x + 16, cursor + 24, labels.round(matches[0].round), { size: 13, weight: 700, fill: c.subtle }));
       cursor += 32;
       for (const match of matches) {
         cursor += MATCH_LINE_H;
@@ -409,7 +461,7 @@ export function tournamentToSvg(
 
 export function svgToPngBlob({ svg, width, height }: ExportedSvg, scale = 2): Promise<Blob> {
   return new Promise((resolve, reject) => {
-    const fail = () => reject(new Error('Kunne ikke lage bildet.'));
+    const fail = () => reject(new Error(s().imageError));
     const image = new Image();
     image.onload = () => {
       // Give embedded fonts a moment to be applied before drawing.
@@ -437,7 +489,7 @@ export function svgToPngBlob({ svg, width, height }: ExportedSvg, scale = 2): Pr
 
 export function imageFileName(tournamentName: string): string {
   const safe = tournamentName.replace(/[\\/:*?"<>|]/g, '').replace(/\s+/g, ' ').trim();
-  return `${safe.length > 0 ? safe : 'turnering'}.png`;
+  return `${safe.length > 0 ? safe : s().fileFallback}.png`;
 }
 
 export function downloadBlob(blob: Blob, fileName: string): void {
