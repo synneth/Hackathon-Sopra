@@ -1,6 +1,7 @@
 import { Link, NavLink, Outlet } from 'react-router';
 import { useDramaticMode } from '../../hooks/useDramaticMode';
 import { Button } from '../ui/Button';
+import { Flames } from './Flames';
 
 const focusRing =
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900';
@@ -40,9 +41,10 @@ export function Layout() {
         </div>
         <div className="h-1 bg-amber-400" />
       </header>
-      <main className="mx-auto w-full max-w-6xl px-4 py-10">
+      <main className={`mx-auto w-full max-w-6xl px-4 py-10 ${dramatic ? 'pb-40' : ''}`}>
         <Outlet />
       </main>
+      {dramatic ? <Flames /> : null}
     </div>
   );
 }

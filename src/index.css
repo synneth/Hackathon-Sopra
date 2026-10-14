@@ -31,6 +31,33 @@
   --color-amber-800: #5d6b28;
   --color-amber-900: #3e481c;
   --color-amber-950: #242a10;
+
+  --animate-flicker: flicker 1.1s ease-in-out infinite alternate;
+  --animate-glow: glow 2.4s ease-in-out infinite alternate;
+
+  @keyframes flicker {
+    0% {
+      transform: translateY(0) scale(1, 1) rotate(-2deg);
+      opacity: 0.85;
+    }
+    50% {
+      transform: translateY(-10%) scale(0.92, 1.18) rotate(2deg);
+      opacity: 1;
+    }
+    100% {
+      transform: translateY(-4%) scale(1.06, 0.94) rotate(-1deg);
+      opacity: 0.9;
+    }
+  }
+
+  @keyframes glow {
+    0% {
+      opacity: 0.65;
+    }
+    100% {
+      opacity: 1;
+    }
+  }
 }
 
 @layer base {
