@@ -1,4 +1,5 @@
 import { Link, NavLink, Outlet } from 'react-router';
+import { useColorScheme } from '../../hooks/useColorScheme';
 import { useDramaticMode } from '../../hooks/useDramaticMode';
 import { Button } from '../ui/Button';
 import { Flames } from './Flames';
@@ -14,6 +15,7 @@ function navClass({ isActive }: { isActive: boolean }): string {
 
 export function Layout() {
   const { dramatic, toggle } = useDramaticMode();
+  const { scheme, toggle: toggleScheme } = useColorScheme();
 
   return (
     <div className={`min-h-screen bg-slate-950 text-slate-100 ${dramatic ? 'uppercase [&_button]:uppercase [&_input]:uppercase [&_textarea]:uppercase [&_select]:uppercase' : ''}`}>
@@ -34,6 +36,9 @@ export function Layout() {
                 Ny turnering
               </NavLink>
             </nav>
+            <Button variant="ghost" size="sm" aria-pressed={scheme === 'light'} onClick={toggleScheme}>
+              {scheme === 'light' ? '🌙 Mørk modus' : '☀️ Lys modus'}
+            </Button>
             <Button variant={dramatic ? 'primary' : 'secondary'} size="sm" aria-pressed={dramatic} onClick={toggle}>
               Dramatic mode: {dramatic ? 'på' : 'av'}
             </Button>

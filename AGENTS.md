@@ -197,6 +197,7 @@ if (!res.ok) { setError(res.error); return; }   // feilmelding er på norsk
 - Tema (inspirert av padelyard.dk): skoggrønn bakgrunn (`slate-950` / `slate-900`), lys tekst (`slate-100` / `slate-400`), aksent **`amber-400`** for handlinger og overskrifter, **`emerald`** for vinner/ferdig, **`rose`** for feil/slett. Ingen andre aksentfarger.
   - **NB:** I `src/index.css` er `slate-*` omdefinert til grønntonede nyanser og `amber-*` til lime (`amber-400` = `#E2F78B`). Bruk fortsatt klassenavnene `slate-*` og `amber-*`. Ikke bruk `green-*`, `lime-*` eller hex-farger direkte.
   - Stil: pille-knapper (`rounded-full`), kort med `rounded-2xl`, `h1` er automatisk fet og i store bokstaver. Font: Montserrat.
+  - Lys modus: klassen `light` på `<html>` gir nye verdier til de samme fargevariablene i `src/index.css`. Skriv derfor aldri faste farger som `bg-white`, `text-black` eller hex. Da følger komponenten automatisk både mørk og lys modus.
 - Må fungere både på storskjerm/projektor og mobil (responsivt, ingen horisontal scroll på siden).
 - 2 mellomroms innrykk, enkle anførselstegn, semikolon.
 - **Ingen nye npm-pakker. Ingen endring i `package.json`.**

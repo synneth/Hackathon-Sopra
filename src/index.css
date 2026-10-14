@@ -60,6 +60,42 @@
   }
 }
 
+/*
+  Light mode: the same class names, remapped. `slate` is inverted (950 = page, 100 = text),
+  `amber` becomes deep green so accent text stays readable and button text (slate-900) turns white.
+*/
+:root.light {
+  color-scheme: light;
+
+  --color-slate-50: #17221a;
+  --color-slate-100: #1f2d21;
+  --color-slate-200: #2b3f2c;
+  --color-slate-300: #3a5539;
+  --color-slate-400: #4f6b4c;
+  --color-slate-500: #6e8669;
+  --color-slate-600: #a1b39a;
+  --color-slate-700: #cfdac6;
+  --color-slate-800: #e3eadb;
+  --color-slate-900: #ffffff;
+  --color-slate-950: #f4f7ee;
+
+  --color-amber-300: #4a7d2f;
+  --color-amber-400: #3a6a24;
+  --color-amber-500: #2f571d;
+
+  --color-emerald-200: #065f46;
+  --color-emerald-300: #047857;
+  --color-emerald-400: #059669;
+  --color-emerald-700: #a7f3d0;
+  --color-emerald-950: #ecfdf5;
+
+  --color-rose-400: #e11d48;
+}
+
+:root:not(.light) {
+  color-scheme: dark;
+}
+
 @layer base {
   body {
     margin: 0;
